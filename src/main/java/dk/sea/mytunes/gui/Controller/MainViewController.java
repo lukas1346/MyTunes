@@ -178,6 +178,8 @@ public class MainViewController implements Initializable {
         PlaylistViewController controller = loader.getController();
         controller.setContext(true, playlistModel, null);
         Stage stage = new Stage();
+        stage.resizableProperty().setValue(false);
+        stage.initModality(Modality.APPLICATION_MODAL);
         stage.setTitle("MyTunes");
         stage.setScene(new Scene(root));
         stage.centerOnScreen();
@@ -195,6 +197,8 @@ public class MainViewController implements Initializable {
         PlaylistViewController controller = loader.getController();
         controller.setContext(false, playlistModel, selectedPlaylist);
         Stage stage = new Stage();
+        stage.initModality(Modality.APPLICATION_MODAL);
+        stage.resizableProperty().setValue(false);
         stage.setTitle("MyTunes");
         stage.setScene(new Scene(root));
         stage.centerOnScreen();
@@ -271,6 +275,8 @@ public class MainViewController implements Initializable {
         SongViewController controller = loader.getController();
         controller.setContext(true, null, songModel);
         Stage stage = new Stage();
+        stage.initModality(Modality.APPLICATION_MODAL);
+        stage.resizableProperty().setValue(false);
         stage.setTitle("MyTunes");
         stage.setScene(new Scene(root));
         stage.centerOnScreen();
@@ -288,6 +294,8 @@ public class MainViewController implements Initializable {
         SongViewController controller = loader.getController();
         controller.setContext(false, selectedSong, songModel);
         Stage stage = new Stage();
+        stage.initModality(Modality.APPLICATION_MODAL);
+        stage.resizableProperty().setValue(false);
         stage.setTitle("MyTunes");
         stage.setScene(new Scene(root));
         stage.centerOnScreen();
