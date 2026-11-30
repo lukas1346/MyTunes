@@ -5,6 +5,7 @@ import com.microsoft.sqlserver.jdbc.SQLServerDataSource;
 import com.microsoft.sqlserver.jdbc.SQLServerException;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -16,8 +17,9 @@ public class DBConnector {
 
     public DBConnector() throws IOException {
         Properties databaseProperties = new Properties();
-        databaseProperties.load(Files.newInputStream(Path.of(PROP_FILE)));
-
+        try (InputStream inputStream = Files.newInputStream(Path.of(PROP_FILE))) {
+            databaseProperties.load(inputStream);
+        }
         dataSource = new SQLServerDataSource();
         dataSource.setServerName(databaseProperties.getProperty("Server"));
         dataSource.setDatabaseName(databaseProperties.getProperty("Database"));

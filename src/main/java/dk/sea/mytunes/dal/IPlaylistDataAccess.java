@@ -10,19 +10,19 @@ import java.util.List;
 
 public interface IPlaylistDataAccess {
 
-    List<Playlist> getAllPlaylists() throws IOException, SQLException;
+    List<Playlist> getAllPlaylists() throws SQLException;
 
-    Playlist createPlaylist(Playlist playlist) throws IOException, SQLException;
+    Playlist createPlaylist(Playlist playlist) throws SQLException;
 
-    void updatePlaylist(Playlist playlist) throws IOException, SQLException;
+    void updatePlaylist(Playlist playlist) throws SQLException;
 
-    void deletePlaylist(Playlist playlist) throws IOException, SQLException;
+    void deletePlaylist(Playlist playlist) throws SQLException;
 
-    List<Song> getSongsInPlaylist(int playlistId) throws IOException, SQLException;
+    List<Song> getSongsInPlaylist(int playlistId) throws SQLException;
 
-    void addSongToPlaylist(int playlistId, int songId) throws SQLException, IOException;
+    void addSongToPlaylist(int playlistId, int songId) throws SQLException;
 
-    void removeSongFromPlaylist(int playlistId, int songId) throws IOException, SQLException;
+    void removeSongFromPlaylist(int playlistId, int songId) throws SQLException;
 
-    void swapSongPosition(int playlistId, int originalPosition, int positionToSwap) throws IOException, SQLException;
+    void swapSongPosition(int playlistId, int originalPosition, int positionToSwap) throws SQLException;
 }

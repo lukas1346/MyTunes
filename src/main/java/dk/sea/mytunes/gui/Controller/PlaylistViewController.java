@@ -1,6 +1,7 @@
 package dk.sea.mytunes.gui.Controller;
 
 import dk.sea.mytunes.be.Playlist;
+import dk.sea.mytunes.gui.ErrorDisplay;
 import dk.sea.mytunes.gui.Model.PlaylistModel;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -42,18 +43,25 @@ public class PlaylistViewController implements Initializable {
         closeWindow(actionEvent);
     }
 
-    public void onSaveClick(ActionEvent actionEvent) throws SQLException, IOException {
-        if (validateFields()) {
+    public void onSaveClick(ActionEvent actionEvent) {
+        if (!validateFields()) {
+            ErrorDisplay.displayError(new IllegalArgumentException("Please enter a playlist name."));
+            return;
+        }
+        try {
             if (isAddMode) {
-                Playlist playlist = new Playlist(txtName.getText());
+                Playlist playlist = new Playlist(txtName.getText().trim());
+
                 if (playlistModel.createPlaylist(playlist) != null) {
                     closeWindow(actionEvent);
                 }
             } else {
-                selectedPlaylist.setName(txtName.getText());
+                selectedPlaylist.setName(txtName.getText().trim());
                 playlistModel.updatePlaylist(selectedPlaylist);
                 closeWindow(actionEvent);
             }
+        } catch (SQLException | IOException e) {
+            ErrorDisplay.displayError(e);
         }
     }
 

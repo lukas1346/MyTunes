@@ -12,35 +12,35 @@ import java.util.List;
 
 public class SongManager {
 
-    private SongSearcher songSearcher = new SongSearcher();
+    private final SongSearcher songSearcher = new SongSearcher();
     private final ISongDataAccess songDAO;
 
     public SongManager() throws IOException {
         songDAO = new SongDAO();
     }
 
-    public List<Song> getAllSongs() throws SQLException, IOException {
+    public List<Song> getAllSongs() throws SQLException {
         return songDAO.getAllSongs();
     }
 
-    public Song createSong(Song song) throws SQLException, IOException {
+    public Song createSong(Song song) throws SQLException {
         return songDAO.createSong(song);
     }
 
-    public List<Song> searchSongs(String query) throws IOException, SQLException {
+    public List<Song> searchSongs(String query) throws SQLException {
         List<Song> songs = getAllSongs();
         return songSearcher.search(songs, query);
     }
 
-    public void updateSong(Song song) throws SQLException, IOException {
+    public void updateSong(Song song) throws SQLException {
         songDAO.updateSong(song);
     }
 
-    public void deleteSong(Song song) throws SQLException, IOException {
+    public void deleteSong(Song song) throws SQLException {
         songDAO.deleteSong(song);
     }
 
-    public Song getSongById(Song song) throws SQLException, IOException {
+    public Song getSongById(Song song) throws SQLException {
         return songDAO.getSongById(song);
     }
 }

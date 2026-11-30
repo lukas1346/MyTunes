@@ -11,17 +11,13 @@ import java.sql.SQLException;
 import java.util.List;
 
 public class SongModel {
-    private SongManager songManager;
-    private ObservableList<Song> observableSongs;
+    private final SongManager songManager;
+    private final ObservableList<Song> observableSongs;
 
-    public SongModel() throws IOException {
+    public SongModel() throws IOException, SQLException {
         songManager = new SongManager();
         observableSongs = FXCollections.observableArrayList();
-        try {
-            observableSongs.addAll(songManager.getAllSongs());
-        } catch (SQLException | IOException e) {
-            throw new RuntimeException(e);
-        }
+        observableSongs.addAll(songManager.getAllSongs());
     }
 
     public ObservableList<Song> getObservableSongs() {

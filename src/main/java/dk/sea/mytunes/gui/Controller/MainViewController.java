@@ -89,10 +89,15 @@ public class MainViewController implements Initializable {
     private boolean isUpdatingSlider = false;
     private boolean filtering = false;
 
-    public MainViewController() throws IOException {
+    public MainViewController() {
+        try {
         songModel = new SongModel();
         playlistModel = new PlaylistModel();
         musicModel = new MusicModel();
+        } catch (SQLException | IOException e) {
+            ErrorDisplay.displayError(e);
+            throw new RuntimeException(e);
+        }
     }
 
     @Override
@@ -101,6 +106,8 @@ public class MainViewController implements Initializable {
             lblCurrentSongTitle.setText(song.getTitle());
             lblCurrentArtist.setText(song.getArtist());
         });
+
+        musicModel.setOnError(ErrorDisplay::displayError);
 
         colPlaylistName.setCellValueFactory(new PropertyValueFactory<>("name"));
         colPlaylistSongs.setCellValueFactory(cellData ->
@@ -164,7 +171,8 @@ public class MainViewController implements Initializable {
     }
 
     @FXML
-    private void onNewPlaylistClick(ActionEvent actionEvent) throws Exception {
+    private void onNewPlaylistClick(ActionEvent actionEvent) {
+        try {
         FXMLLoader loader = new FXMLLoader(Main.class.getResource("/dk/sea/mytunes/PlaylistView.fxml"));
         Parent root = loader.load();
         PlaylistViewController controller = loader.getController();
@@ -174,10 +182,14 @@ public class MainViewController implements Initializable {
         stage.setScene(new Scene(root));
         stage.centerOnScreen();
         stage.show();
+        } catch (IOException e) {
+            ErrorDisplay.displayError(e);
+        }
     }
 
     @FXML
-    private void onEditPlaylistClick(ActionEvent actionEvent) throws Exception {
+    private void onEditPlaylistClick(ActionEvent actionEvent) {
+        try{
         FXMLLoader loader = new FXMLLoader(Main.class.getResource("/dk/sea/mytunes/PlaylistView.fxml"));
         Parent root = loader.load();
         PlaylistViewController controller = loader.getController();
@@ -187,6 +199,9 @@ public class MainViewController implements Initializable {
         stage.setScene(new Scene(root));
         stage.centerOnScreen();
         stage.show();
+        } catch (IOException e) {
+            ErrorDisplay.displayError(e);
+        }
     }
 
     @FXML
@@ -249,7 +264,8 @@ public class MainViewController implements Initializable {
     }
 
     @FXML
-    private void onNewSongClick(ActionEvent actionEvent) throws Exception {
+    private void onNewSongClick(ActionEvent actionEvent) {
+        try {
         FXMLLoader loader = new FXMLLoader(Main.class.getResource("/dk/sea/mytunes/SongView.fxml"));
         Parent root = loader.load();
         SongViewController controller = loader.getController();
@@ -259,10 +275,14 @@ public class MainViewController implements Initializable {
         stage.setScene(new Scene(root));
         stage.centerOnScreen();
         stage.show();
+        } catch (IOException e) {
+            ErrorDisplay.displayError(e);
+        }
     }
 
     @FXML
-    private void onEditSongClick(ActionEvent actionEvent) throws Exception {
+    private void onEditSongClick(ActionEvent actionEvent) {
+        try {
         FXMLLoader loader = new FXMLLoader(Main.class.getResource("/dk/sea/mytunes/SongView.fxml"));
         Parent root = loader.load();
         SongViewController controller = loader.getController();
@@ -272,6 +292,9 @@ public class MainViewController implements Initializable {
         stage.setScene(new Scene(root));
         stage.centerOnScreen();
         stage.show();
+        } catch (IOException e) {
+            ErrorDisplay.displayError(e);
+        }
     }
 
     @FXML
@@ -318,7 +341,8 @@ public class MainViewController implements Initializable {
     }
 
     @FXML
-    private void OnFilterClick(ActionEvent actionEvent) throws SQLException, IOException {
+    private void OnFilterClick(ActionEvent actionEvent) {
+        try {
         if (!filtering) {
             songModel.searchSong(txtFilter.getText());
             btnFilter.setText("Clear");
@@ -328,6 +352,9 @@ public class MainViewController implements Initializable {
             btnFilter.setText("Filter");
             txtFilter.clear();
             filtering = false;
+        }
+        } catch (SQLException | IOException e) {
+            ErrorDisplay.displayError(e);
         }
     }
 

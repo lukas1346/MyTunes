@@ -65,4 +65,7 @@ public class MusicModel {
         musicPlayer.setOnSongChange(callback);
     }
 
+    public void setOnError(Consumer<Throwable> callback) {
+        musicPlayer.setOnError(callback);
+    }
 }

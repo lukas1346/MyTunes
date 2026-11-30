@@ -12,11 +12,10 @@ import java.util.List;
 public class PlaylistDAO implements IPlaylistDataAccess {
     DBConnector dbConnector = new DBConnector();
 
-    public PlaylistDAO() throws IOException {
-    }
+    public PlaylistDAO() throws IOException {}
 
     @Override
-    public List<Playlist> getAllPlaylists() throws IOException, SQLException {
+    public List<Playlist> getAllPlaylists() throws SQLException {
         String sql = "SELECT PlaylistId, Name FROM dbo.Playlists";
         List<Playlist> playlists = new ArrayList<>();
         try (Connection connection = dbConnector.getConnection();
@@ -33,7 +32,7 @@ public class PlaylistDAO implements IPlaylistDataAccess {
     }
 
     @Override
-    public Playlist createPlaylist(Playlist playlist) throws IOException, SQLException {
+    public Playlist createPlaylist(Playlist playlist) throws SQLException {
         String sql = "INSERT INTO dbo.Playlists (Name) VALUES(?)";
         Playlist createdPlaylist = null;
         try (Connection connection = dbConnector.getConnection();
@@ -52,7 +51,7 @@ public class PlaylistDAO implements IPlaylistDataAccess {
     }
 
     @Override
-    public void updatePlaylist(Playlist playlist) throws IOException, SQLException {
+    public void updatePlaylist(Playlist playlist) throws SQLException {
         String sql = "UPDATE dbo.Playlists SET Name = ? WHERE PlaylistId = ?";
         try (Connection connection = dbConnector.getConnection();
              PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
@@ -65,7 +64,7 @@ public class PlaylistDAO implements IPlaylistDataAccess {
     }
 
     @Override
-    public void deletePlaylist(Playlist playlist) throws IOException, SQLException {
+    public void deletePlaylist(Playlist playlist) throws SQLException {
         String sql = "DELETE FROM dbo.Playlists WHERE PlaylistId = ?";
         try (Connection connection = dbConnector.getConnection();
              PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
@@ -75,7 +74,7 @@ public class PlaylistDAO implements IPlaylistDataAccess {
     }
 
     @Override
-    public List<Song> getSongsInPlaylist(int playlistId) throws IOException, SQLException {
+    public List<Song> getSongsInPlaylist(int playlistId) throws SQLException {
         String sql = """
                 SELECT * FROM Songs s
                 INNER JOIN PlaylistSongs p ON s.SongId = p.SongId
@@ -97,8 +96,7 @@ public class PlaylistDAO implements IPlaylistDataAccess {
     }
 
     @Override
-    public void addSongToPlaylist(int playlistId, int songId) throws SQLException, IOException {
-
+    public void addSongToPlaylist(int playlistId, int songId) throws SQLException {
         String sql = "INSERT INTO PlaylistSongs (playlistId, songId, position) VALUES (?, ?, ?)";
 
         try (Connection connection = dbConnector.getConnection();
@@ -113,7 +111,7 @@ public class PlaylistDAO implements IPlaylistDataAccess {
     }
 
     @Override
-    public void removeSongFromPlaylist(int playlistId, int songId) throws IOException, SQLException {
+    public void removeSongFromPlaylist(int playlistId, int songId) throws SQLException {
         String sql = "DELETE FROM PlaylistSongs WHERE playlistId = ? AND songId = ?";
 
         try (Connection connection = dbConnector.getConnection();
@@ -127,7 +125,7 @@ public class PlaylistDAO implements IPlaylistDataAccess {
     }
 
     @Override
-    public void swapSongPosition(int playlistId, int originalPosition, int positionToSwapWith) throws IOException, SQLException {
+    public void swapSongPosition(int playlistId, int originalPosition, int positionToSwapWith) throws SQLException {
         String sql = """
                 UPDATE dbo.PlaylistSongs
                 SET Position = CASE
@@ -151,7 +149,7 @@ public class PlaylistDAO implements IPlaylistDataAccess {
         }
     }
 
-    private void reorderPlaylistSongs(Connection connection, int playlistId) throws IOException, SQLException {
+    private void reorderPlaylistSongs(Connection connection, int playlistId) throws SQLException {
         List<Song> songs = getSongsInPlaylist(playlistId);
         String sql = "UPDATE dbo.PlaylistSongs SET Position = ? WHERE PlaylistId = ? AND SongId = ?";
 
@@ -165,7 +163,7 @@ public class PlaylistDAO implements IPlaylistDataAccess {
         }
     }
 
-    private int getLastPosition(Connection connection, int playlistId) throws SQLException, IOException {
+    private int getLastPosition(Connection connection, int playlistId) throws SQLException {
         String sql = "SELECT MAX(Position) FROM PlaylistSongs WHERE PlaylistId = ?";
         try (PreparedStatement preparedStatement = connection.prepareStatement(sql);) {
 

@@ -14,6 +14,7 @@ public class MusicPlayer {
     private MediaPlayer mediaPlayer;
     private boolean autoPlay = true;
     private Consumer<Song> songChanged;
+    private Consumer<Throwable> errorCallback;
     private List<Song> playlistList;
     private List<Song> allSongsList;
     private int currentSongIndex;
@@ -30,23 +31,32 @@ public class MusicPlayer {
 
     private void loadAndPlaySong(Song song) {
         stopSong();
-        try {
-            currentSong = song;
-            File songFilePath = new File(song.getFilePath());
-            Media mediaSong = new Media(songFilePath.toURI().toString());
-            mediaPlayer = new MediaPlayer(mediaSong);
-            mediaPlayer.setOnEndOfMedia(() -> {
-                if (autoPlay) {
-                    playNextSong();
-                }
-            });
-            mediaPlayer.play();
-            if (songChanged != null) {
-                songChanged.accept(song);
+        currentSong = song;
+        File songFilePath = new File(song.getFilePath());
+        Media mediaSong = new Media(songFilePath.toURI().toString());
+        mediaPlayer = new MediaPlayer(mediaSong);
+
+        mediaPlayer.setOnError(() -> {
+            if (errorCallback != null) {
+                errorCallback.accept(mediaPlayer.getError());
             }
-        } catch (Exception e) {
-            throw new RuntimeException(e);
+        });
+
+        mediaPlayer.setOnEndOfMedia(() -> {
+            if (autoPlay) {
+                playNextSong();
+            }
+        });
+
+        mediaPlayer.play();
+
+        if (songChanged != null) {
+            songChanged.accept(song);
         }
+    }
+
+    public void setOnError(Consumer<Throwable> callback) {
+        this.errorCallback = callback;
     }
 
     public void playSongFromPlaylist(List<Song> playlist, int index) {
@@ -167,7 +177,9 @@ public class MusicPlayer {
         });
 
         tempMedia.setOnError(() -> {
-            System.out.println("Error loading song: " + tempMedia.getError());
+            if (errorCallback != null) {
+                errorCallback.accept(tempMedia.getError());
+            }
             tempMedia.dispose();
         });
     }

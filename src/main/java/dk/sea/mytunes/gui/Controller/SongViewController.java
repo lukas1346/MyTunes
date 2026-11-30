@@ -2,6 +2,7 @@ package dk.sea.mytunes.gui.Controller;
 
 import dk.sea.mytunes.be.Song;
 import dk.sea.mytunes.bll.util.FileSaver;
+import dk.sea.mytunes.gui.ErrorDisplay;
 import dk.sea.mytunes.gui.Model.SongModel;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -66,32 +67,47 @@ public class SongViewController {
         stage.close();
     }
 
-    public void onSaveClick(ActionEvent actionEvent) throws SQLException, IOException {
+    public void onSaveClick(ActionEvent actionEvent) {
         if (!validateFields()) {
+            ErrorDisplay.displayError(new IllegalArgumentException("Please fill in all song fields."));
             return;
         }
-        String title = txtTitle.getText().trim();
-        String artist = txtArtist.getText().trim();
-        String category = txtCategory.getText().trim();
-        String filePath = "";
+        try {
+            String title = txtTitle.getText().trim();
+            String artist = txtArtist.getText().trim();
+            String category = txtCategory.getText().trim();
+            String filePath = "";
 
-        if (pendingAudioFile != null){
-            filePath = FileSaver.copyFileToDataDir(pendingAudioFile);
-        }
-        if (isAddMode) {
-            if (songModel.createSong(new Song(title, artist, category, songDurationInMilliseconds, filePath)) != null) {
+            if (pendingAudioFile != null) {
+                filePath = FileSaver.copyFileToDataDir(pendingAudioFile);
+            } else if (!isAddMode) {
+                filePath = selectedSong.getFilePath();
+            }
+
+            if (isAddMode) {
+                Song song = new Song(
+                        title,
+                        artist,
+                        category,
+                        songDurationInMilliseconds,
+                        filePath
+                );
+                if (songModel.createSong(song) != null) {
+                    closeWindow(actionEvent);
+                }
+            } else {
+                selectedSong.setTitle(title);
+                selectedSong.setArtist(artist);
+                selectedSong.setCategory(category);
+                selectedSong.setDuration(songDurationInMilliseconds);
+                selectedSong.setFilePath(filePath);
+
+                songModel.updateSong(selectedSong);
                 closeWindow(actionEvent);
             }
-        } else {
-            selectedSong.setTitle(title);
-            selectedSong.setArtist(artist);
-            selectedSong.setCategory(category);
-            selectedSong.setDuration(songDurationInMilliseconds);
-            selectedSong.setFilePath(filePath);
-            songModel.updateSong(selectedSong);
-            closeWindow(actionEvent);
+        } catch (SQLException | IOException e) {
+            ErrorDisplay.displayError(e);
         }
-
     }
 
     private boolean validateFields() {

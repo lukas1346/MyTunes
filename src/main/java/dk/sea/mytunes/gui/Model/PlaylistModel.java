@@ -11,19 +11,15 @@ import java.sql.SQLException;
 import java.util.Collections;
 
 public class PlaylistModel {
-    private ObservableList<Playlist> observablePlaylists;
-    private ObservableList<Song> observableListSongsInPlaylist;
+    private final ObservableList<Playlist> observablePlaylists;
+    private final ObservableList<Song> observableListSongsInPlaylist;
     PlaylistManager playlistManager;
 
-    public PlaylistModel() throws IOException {
+    public PlaylistModel() throws IOException, SQLException {
         playlistManager = new PlaylistManager();
         observablePlaylists = FXCollections.observableArrayList();
         observableListSongsInPlaylist = FXCollections.observableArrayList();
-        try {
-            observablePlaylists.addAll(playlistManager.getAllPlaylists());
-        } catch (SQLException | IOException e) {
-            throw new RuntimeException(e);
-        }
+        observablePlaylists.addAll(playlistManager.getAllPlaylists());
     }
 
     public ObservableList<Playlist> getObservablePlaylists() {

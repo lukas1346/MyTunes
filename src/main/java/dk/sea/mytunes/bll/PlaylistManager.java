@@ -18,38 +18,38 @@ public class PlaylistManager {
         playlistDAO = new PlaylistDAO();
     }
 
-    public List<Playlist> getAllPlaylists() throws SQLException, IOException {
+    public List<Playlist> getAllPlaylists() throws SQLException {
         return playlistDAO.getAllPlaylists();
     }
 
-    public Playlist createPlaylist(Playlist playlist) throws SQLException, IOException {
+    public Playlist createPlaylist(Playlist playlist) throws SQLException {
         return playlistDAO.createPlaylist(playlist);
     }
 
-    public void updatePlaylist(Playlist playlist) throws SQLException, IOException {
+    public void updatePlaylist(Playlist playlist) throws SQLException {
         playlistDAO.updatePlaylist(playlist);
     }
 
-    public void deletePlaylist(Playlist playlist) throws SQLException, IOException {
+    public void deletePlaylist(Playlist playlist) throws SQLException {
         playlistDAO.deletePlaylist(playlist);
     }
 
-    public List<Song> getSongsInPlaylist(Playlist playlist) throws SQLException, IOException {
+    public List<Song> getSongsInPlaylist(Playlist playlist) throws SQLException {
         playlist.setSongs(playlistDAO.getSongsInPlaylist(playlist.getId()));
         return playlist.getSongs();
     }
 
-    public void addSongToPlaylist(Playlist playlist, Song song) throws SQLException, IOException {
+    public void addSongToPlaylist(Playlist playlist, Song song) throws SQLException {
         playlistDAO.addSongToPlaylist(playlist.getId(), song.getId());
         playlist.getSongs().add(song);
     }
 
-    public void removeSongFromPlaylist(Playlist playlist, Song song) throws SQLException, IOException {
+    public void removeSongFromPlaylist(Playlist playlist, Song song) throws SQLException {
         playlistDAO.removeSongFromPlaylist(playlist.getId(), song.getId());
         playlist.getSongs().removeIf(s -> s.getId() == song.getId());
     }
 
-    public void moveSong(Playlist playlist, Song song, boolean moveUp) throws SQLException, IOException {
+    public void moveSong(Playlist playlist, Song song, boolean moveUp) throws SQLException {
         int originalPosition = playlist.getSongs().indexOf(song) + 1;
         int positionToSwap = moveUp ? originalPosition - 1 : originalPosition + 1;
         if (originalPosition <= 0 || positionToSwap < 0 || positionToSwap > playlist.getSongs().size()) return;

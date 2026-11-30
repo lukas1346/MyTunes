@@ -9,13 +9,13 @@ import java.util.Comparator;
 import java.util.List;
 
 public class SongDAO implements ISongDataAccess{
+
     DBConnector dbConnector = new DBConnector();
 
-    public SongDAO() throws IOException {
-    }
+    public SongDAO() throws IOException {}
 
     @Override
-    public List<Song> getAllSongs() throws IOException, SQLException {
+    public List<Song> getAllSongs() throws SQLException {
         String sql = "SELECT * FROM dbo.Songs";
         List<Song> songs = new ArrayList<>();
         try (Connection connection = dbConnector.getConnection();
@@ -30,7 +30,7 @@ public class SongDAO implements ISongDataAccess{
     }
 
     @Override
-    public Song createSong(Song song) throws SQLException, IOException {
+    public Song createSong(Song song) throws SQLException {
         String sql = "INSERT INTO dbo.Songs (Title, Artist, Category, Duration, FilePath) VALUES(?, ?, ?, ?, ?)";
         Song createdSong = null;
         try(Connection connection = dbConnector.getConnection();
@@ -44,7 +44,7 @@ public class SongDAO implements ISongDataAccess{
             preparedStatement.executeUpdate();
 
             try(ResultSet resultSet = preparedStatement.getGeneratedKeys()) {
-                if(resultSet.next()) {
+                if (resultSet.next()) {
                     createdSong = new Song(resultSet.getInt(1),
                             song.getTitle(),
                             song.getArtist(),
@@ -52,15 +52,13 @@ public class SongDAO implements ISongDataAccess{
                             song.getDuration(),
                             song.getFilePath());
                 }
-            } catch (SQLException e) {
-                throw new RuntimeException("Could not retrieve generated movie id.");
             }
         }
         return createdSong;
     }
 
     @Override
-    public void updateSong(Song song) throws SQLException, IOException {
+    public void updateSong(Song song) throws SQLException {
         String sql = "UPDATE dbo.Songs SET Title = ?, Artist = ?, Category = ?, Duration = ?, FilePath = ? WHERE SongId = ?";
         try(Connection connection = dbConnector.getConnection();
             PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
@@ -77,7 +75,7 @@ public class SongDAO implements ISongDataAccess{
     }
 
     @Override
-    public void deleteSong(Song song) throws IOException, SQLException {
+    public void deleteSong(Song song) throws SQLException {
         String sql = "DELETE FROM dbo.Songs WHERE SongId = ?";
         try (Connection connection = dbConnector.getConnection();
             PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
@@ -87,7 +85,7 @@ public class SongDAO implements ISongDataAccess{
     }
 
     @Override
-    public Song getSongById(Song song) throws IOException, SQLException {
+    public Song getSongById(Song song) throws SQLException {
         String sql = "SELECT * FROM dbo.Songs WHERE SongId = ?";
         Song songById = null;
         try (Connection connection = dbConnector.getConnection();

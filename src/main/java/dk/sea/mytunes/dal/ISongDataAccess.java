@@ -8,13 +8,13 @@ import java.sql.SQLException;
 import java.util.List;
 
 public interface ISongDataAccess {
-    List<Song> getAllSongs() throws IOException, SQLException;
+    List<Song> getAllSongs() throws SQLException;
 
-    Song createSong(Song song) throws SQLException, IOException;
+    Song createSong(Song song) throws SQLException;
 
-    void updateSong(Song song) throws SQLException, IOException;
+    void updateSong(Song song) throws SQLException;
 
-    void deleteSong(Song song) throws IOException, SQLException;
+    void deleteSong(Song song) throws SQLException;
 
-    Song getSongById(Song song) throws IOException, SQLException;
+    Song getSongById(Song song) throws SQLException;
 }
