@@ -14,8 +14,8 @@ public class PlaylistManager {
 
     private final IPlaylistDataAccess playlistDAO;
 
-    public PlaylistManager() throws IOException {
-        playlistDAO = new PlaylistDAO();
+    public PlaylistManager(IPlaylistDataAccess playlistDAO) throws IOException {
+        this.playlistDAO = playlistDAO;
     }
 
     public List<Playlist> getAllPlaylists() throws SQLException {

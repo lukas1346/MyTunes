@@ -3,6 +3,7 @@ package dk.sea.mytunes.gui.Model;
 import dk.sea.mytunes.be.Playlist;
 import dk.sea.mytunes.be.Song;
 import dk.sea.mytunes.bll.PlaylistManager;
+import dk.sea.mytunes.factory.ManagerFactory;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
@@ -16,7 +17,7 @@ public class PlaylistModel {
     PlaylistManager playlistManager;
 
     public PlaylistModel() throws IOException, SQLException {
-        playlistManager = new PlaylistManager();
+        playlistManager = ManagerFactory.createPlaylistManager();
         observablePlaylists = FXCollections.observableArrayList();
         observableListSongsInPlaylist = FXCollections.observableArrayList();
         observablePlaylists.addAll(playlistManager.getAllPlaylists());

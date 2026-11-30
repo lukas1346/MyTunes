@@ -2,6 +2,7 @@ package dk.sea.mytunes.gui.Model;
 
 import dk.sea.mytunes.be.Song;
 import dk.sea.mytunes.bll.SongManager;
+import dk.sea.mytunes.factory.ManagerFactory;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
@@ -15,7 +16,7 @@ public class SongModel {
     private final ObservableList<Song> observableSongs;
 
     public SongModel() throws IOException, SQLException {
-        songManager = new SongManager();
+        songManager = ManagerFactory.createSongManager();
         observableSongs = FXCollections.observableArrayList();
         observableSongs.addAll(songManager.getAllSongs());
     }
