@@ -57,9 +57,8 @@ public class PlaylistModel {
         }
     }
 
-    public ObservableList<Song> getSongsInPlaylist(Playlist selectedPlaylist) throws SQLException, IOException {
+    public void getSongsInPlaylist(Playlist selectedPlaylist) throws SQLException, IOException {
         observableListSongsInPlaylist.setAll(playlistManager.getSongsInPlaylist(selectedPlaylist));
-        return observableListSongsInPlaylist;
     }
 
     public void removeSongFromPlaylist(Playlist playlist, Song song) throws SQLException, IOException {

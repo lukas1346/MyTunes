@@ -27,8 +27,7 @@ public class SongModel {
 
     public void searchSong(String query) throws SQLException, IOException {
         List<Song> searchResults = songManager.searchSongs(query);
-        observableSongs.clear();
-        observableSongs.addAll(searchResults);
+        observableSongs.setAll(searchResults);
     }
 
     public Song createSong(Song song) throws SQLException, IOException {

@@ -390,7 +390,7 @@ public class MainViewController implements Initializable {
 
     private void loadPlaylistSongs(Playlist playlist) {
         try {
-            lstSongsInPlaylists.setItems(playlistModel.getSongsInPlaylist(playlist));
+            playlistModel.getSongsInPlaylist(playlist);
         } catch (SQLException | IOException e) {
             ErrorDisplay.displayError(e);
         }
@@ -425,7 +425,6 @@ public class MainViewController implements Initializable {
                     }
                 })
         );
-
         timeline.setCycleCount(Timeline.INDEFINITE);
         timeline.play();
     }
