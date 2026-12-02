@@ -272,6 +272,7 @@ public class MainViewController implements Initializable {
         }
         try {
             playlistModel.removeSongFromPlaylist(selectedPlaylist, selectedSong);
+            tblPlaylists.refresh();
         } catch (SQLException | IOException e) {
             ErrorDisplay.displayError(e);
         }
@@ -449,6 +450,7 @@ public class MainViewController implements Initializable {
         }
         try {
             playlistModel.addSongToPlaylist(selectedPlaylist, selectedSong);
+            tblPlaylists.refresh();
         } catch (SQLException | IOException e) {
             ErrorDisplay.displayError(e);
         }
