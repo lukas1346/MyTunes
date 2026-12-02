@@ -105,6 +105,16 @@ public class MainViewController implements Initializable {
         musicModel.setOnSongChange(song -> {
             lblCurrentSongTitle.setText(song.getTitle());
             lblCurrentArtist.setText(song.getArtist());
+
+            if (lstSongsInPlaylists.getItems().contains(song)) {
+                lstSongsInPlaylists.getSelectionModel().select(song);
+                lstSongsInPlaylists.scrollTo(song);
+            } else {
+                tblSongs.getSelectionModel().select(song);
+                tblSongs.scrollTo(song);
+            }
+
+            selectedSong = song;
         });
 
         musicModel.setOnError(ErrorDisplay::displayError);
@@ -325,17 +335,25 @@ public class MainViewController implements Initializable {
     @FXML
     private void onPlayPauseClick(ActionEvent actionEvent) {
         try {
-            if (musicModel.isPlaying()) {
-                imgPlayPause.setImage(new Image(Objects.requireNonNull(getClass().getResourceAsStream("/images/play.png"))));
+            if (selectedSong != null && !selectedSong.equals(musicModel.getCurrentSong())) {
+                if (selectedSongInPlaylist != null) {
+                    playSelectedPlaylistSong(selectedSongInPlaylist);
+                } else {
+                    playSelectedSong(selectedSong);
+                }
+                imgPlayPause.setImage(new Image(Objects.requireNonNull(getClass().getResourceAsStream("/images/pause.png"))));
+
+            } else if (musicModel.isPlaying()) {
+                imgPlayPause.setImage(new Image(
+                        Objects.requireNonNull(
+                                getClass().getResourceAsStream("/images/play.png")
+                        )
+                ));
+
                 musicModel.pause();
-            } else if (musicModel.getCurrentSong() != null && musicModel.getCurrentSong().equals(selectedSong)) {
+            } else if (musicModel.getCurrentSong() != null) {
                 musicModel.resume();
-                imgPlayPause.setImage(new Image(Objects.requireNonNull(getClass().getResourceAsStream("/images/pause.png"))));
-            } else if (selectedSongInPlaylist != null) {
-                playSelectedPlaylistSong(selectedSongInPlaylist);
-                imgPlayPause.setImage(new Image(Objects.requireNonNull(getClass().getResourceAsStream("/images/pause.png"))));
-            } else if (selectedSong != null) {
-                playSelectedSong(selectedSong);
+
                 imgPlayPause.setImage(new Image(Objects.requireNonNull(getClass().getResourceAsStream("/images/pause.png"))));
             }
         } catch (Exception e) {

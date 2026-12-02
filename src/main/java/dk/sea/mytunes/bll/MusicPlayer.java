@@ -68,23 +68,19 @@ public class MusicPlayer {
     }
 
     public void playNextSong() {
-        if (playlistList != null) {
+        if (playlistList != null && !playlistList.isEmpty()) {
+            currentSongIndex = playlistList.indexOf(currentSong);
 
-            currentSongIndex++;
-
-            if (currentSongIndex >= playlistList.size()) {
-                currentSongIndex = 0;
-            }
+            if (currentSongIndex == -1) return;
+            currentSongIndex = (currentSongIndex + 1) % playlistList.size();
 
             loadAndPlaySong(playlistList.get(currentSongIndex));
 
         } else if (allSongsList != null && !allSongsList.isEmpty()) {
+            currentAllSongsIndex = allSongsList.indexOf(currentSong);
 
-            currentAllSongsIndex++;
-
-            if (currentAllSongsIndex >= allSongsList.size()) {
-                currentAllSongsIndex = 0;
-            }
+            if (currentAllSongsIndex == -1) return;
+            currentAllSongsIndex = (currentAllSongsIndex + 1) % allSongsList.size();
 
             playSong(allSongsList.get(currentAllSongsIndex));
         }
@@ -138,23 +134,26 @@ public class MusicPlayer {
 
     public void playPrevious() {
         if (playlistList != null && !playlistList.isEmpty()) {
+            currentSongIndex = playlistList.indexOf(currentSong);
 
-            if (currentSongIndex > 0) {
-                currentSongIndex--;
-                loadAndPlaySong(playlistList.get(currentSongIndex));
-            } else if (currentSongIndex == 0) {
+            if (currentSongIndex == -1) return;
+            currentSongIndex--;
+            if (currentSongIndex < 0) {
                 currentSongIndex = playlistList.size() - 1;
-                loadAndPlaySong(playlistList.get(currentSongIndex));
             }
-        }
-        else if (allSongsList != null && !allSongsList.isEmpty()) {
-            if (currentAllSongsIndex > 0) {
-                currentAllSongsIndex--;
-                loadAndPlaySong(allSongsList.get(currentAllSongsIndex));
-            } else if (currentAllSongsIndex == 0) {
+
+            loadAndPlaySong(playlistList.get(currentSongIndex));
+        } else if (allSongsList != null && !allSongsList.isEmpty()) {
+
+            currentAllSongsIndex = allSongsList.indexOf(currentSong);
+            if (currentAllSongsIndex == -1) return;
+            currentAllSongsIndex--;
+
+            if (currentAllSongsIndex < 0) {
                 currentAllSongsIndex = allSongsList.size() - 1;
-                loadAndPlaySong(allSongsList.get(currentAllSongsIndex));
             }
+
+            loadAndPlaySong(allSongsList.get(currentAllSongsIndex));
         }
     }
 

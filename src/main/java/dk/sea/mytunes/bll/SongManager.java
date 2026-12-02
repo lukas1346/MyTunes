@@ -1,10 +1,8 @@
-
     package dk.sea.mytunes.bll;
 
     import dk.sea.mytunes.be.Song;
     import dk.sea.mytunes.bll.util.SongSearcher;
     import dk.sea.mytunes.dal.ISongDataAccess;
-    import dk.sea.mytunes.dal.SongDAO;
 
     import java.io.IOException;
     import java.sql.SQLException;
