@@ -12,7 +12,6 @@ import java.util.function.Consumer;
 public class MusicPlayer {
 
     private MediaPlayer mediaPlayer;
-    private boolean autoPlay = true;
     private Consumer<Song> songChanged;
     private Consumer<Throwable> errorCallback;
     private List<Song> playlistList;
@@ -42,11 +41,7 @@ public class MusicPlayer {
             }
         });
 
-        mediaPlayer.setOnEndOfMedia(() -> {
-            if (autoPlay) {
-                playNextSong();
-            }
-        });
+        mediaPlayer.setOnEndOfMedia(this::playNextSong);
 
         mediaPlayer.play();
 
