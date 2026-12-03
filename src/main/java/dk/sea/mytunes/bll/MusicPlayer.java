@@ -30,7 +30,7 @@ public class MusicPlayer {
     }
 
     private void startQueue(List<Song> songs, int index, Playlist playlist) {
-        if (songs == null || songs.isEmpty() || index < 0 || index >= songs.size()) {
+        if (!isValidQueueRequest(songs, index)) {
             return;
         }
         playbackQueue = new ArrayList<>(songs);
@@ -39,14 +39,40 @@ public class MusicPlayer {
         loadAndPlaySong(playbackQueue.get(index));
     }
 
+    private boolean isValidQueueRequest(List<Song> songs, int index) {
+        return songs != null
+                && !songs.isEmpty()
+                && index >= 0
+                && index < songs.size();
+    }
+
     private void loadAndPlaySong(Song song) {
+        loadAndPlaySong(song, true);
+    }
+
+    private void loadAndPlaySong(Song song, boolean shouldPlay) {
         stopSong();
         currentSong = song;
 
+        initializeMediaPlayer(song);
+
+        if (songChanged != null) {
+            songChanged.accept(song);
+        }
+
+        if (shouldPlay) {
+            mediaPlayer.play();
+        }
+    }
+
+    private void initializeMediaPlayer(Song song) {
         File file = new File(song.getFilePath());
         Media media = new Media(file.toURI().toString());
         mediaPlayer = new MediaPlayer(media);
+        setMediaPlayerCallbacks();
+    }
 
+    private void setMediaPlayerCallbacks() {
         mediaPlayer.setOnError(() -> {
             if (errorCallback != null) {
                 errorCallback.accept(mediaPlayer.getError());
@@ -54,75 +80,65 @@ public class MusicPlayer {
         });
 
         mediaPlayer.setOnEndOfMedia(this::playNextSong);
-        mediaPlayer.play();
-
-        if (songChanged != null) {
-            songChanged.accept(song);
-        }
     }
 
     public void playNextSong() {
-        if (playbackQueue.isEmpty() || currentSong == null) {
-            return;
-        }
-
-        int index = indexOfSong(playbackQueue, currentSong);
-
-        if (index == -1) {
-            index = 0;
-        } else {
-            index = (index + 1) % playbackQueue.size();
-        }
-
-        loadAndPlaySong(playbackQueue.get(index));
+        changeSong(1);
     }
 
     public void playPrevious() {
+        changeSong(-1);
+    }
+
+    private void changeSong(int direction) {
         if (playbackQueue.isEmpty() || currentSong == null) {
             return;
         }
+        boolean wasPlaying = isPlaying();
 
-        int index = indexOfSong(playbackQueue, currentSong);
+        int currentIndex = indexOfSong(playbackQueue, currentSong);
+        int nextIndex = calculateNextIndex(currentIndex, direction);
 
-        if (index == -1) {
-            index = 0;
-        } else {
-            index--;
+        loadAndPlaySong(playbackQueue.get(nextIndex), wasPlaying);
+    }
 
-            if (index < 0) {
-                index = playbackQueue.size() - 1;
-            }
+    private int calculateNextIndex(int currentIndex, int direction) {
+        if (currentIndex == -1) {
+            return 0;
         }
-
-        loadAndPlaySong(playbackQueue.get(index));
+        return (currentIndex + direction + playbackQueue.size()) % playbackQueue.size();
     }
 
     public void removeSongFromQueue(Song song) {
         if (song == null) {
             return;
         }
-
         int index = indexOfSong(playbackQueue, song);
 
         if (index == -1) {
             return;
         }
-
-        boolean isCurrentSong = currentSong != null
-                && currentSong.getId() == song.getId();
+        boolean isCurrentSong = isCurrentSong(song);
 
         playbackQueue.remove(index);
 
-        if (!isCurrentSong) {
-            return;
+        if (isCurrentSong) {
+            handleCurrentSongRemoval(index);
         }
+    }
 
+    private boolean isCurrentSong(Song song) {
+        return currentSong != null
+                && currentSong.getId() == song.getId();
+    }
+
+    private void handleCurrentSongRemoval(int removedIndex) {
         if (playbackQueue.isEmpty()) {
             stopPlayback();
             return;
         }
+        int nextIndex = removedIndex % playbackQueue.size();
 
-        int nextIndex = index % playbackQueue.size();
         loadAndPlaySong(playbackQueue.get(nextIndex));
     }
 
@@ -156,45 +172,37 @@ public class MusicPlayer {
     }
 
     public void updateCurrentSong(Song updatedSong) {
-        if (currentSong == null || currentSong.getId() != updatedSong.getId()) {
+        if (!isCurrentSong(updatedSong)) {
             return;
         }
 
         boolean wasPlaying = isPlaying();
         double volume = mediaPlayer.getVolume();
 
-        for (int i = 0; i < playbackQueue.size(); i++) {
-            if (playbackQueue.get(i).getId() == updatedSong.getId()) {
-                playbackQueue.set(i, updatedSong);
-            }
-        }
-
+        updateSongInQueue(updatedSong);
         currentSong = updatedSong;
+
         stopSong();
+        initializeMediaPlayer(updatedSong);
 
-        File file = new File(updatedSong.getFilePath());
-        Media media = new Media(file.toURI().toString());
-        MediaPlayer newPlayer = new MediaPlayer(media);
+        mediaPlayer.setVolume(volume);
 
-        mediaPlayer = newPlayer;
-
-        newPlayer.setOnError(() -> {
-            if (errorCallback != null) {
-                errorCallback.accept(newPlayer.getError());
-            }
-        });
-
-        newPlayer.setOnEndOfMedia(this::playNextSong);
-        newPlayer.setVolume(volume);
-
-        newPlayer.setOnReady(() -> {
+        mediaPlayer.setOnReady(() -> {
             if (wasPlaying) {
-                newPlayer.play();
+                mediaPlayer.play();
             }
         });
 
         if (songChanged != null) {
             songChanged.accept(updatedSong);
+        }
+    }
+
+    private void updateSongInQueue(Song updatedSong) {
+        for (int i = 0; i < playbackQueue.size(); i++) {
+            if (playbackQueue.get(i).getId() == updatedSong.getId()) {
+                playbackQueue.set(i, updatedSong);
+            }
         }
     }
 
