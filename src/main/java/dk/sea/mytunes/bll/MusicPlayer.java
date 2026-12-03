@@ -107,13 +107,6 @@ public class MusicPlayer {
         }
     }
 
-    public double getVolume() {
-        if (mediaPlayer != null) {
-            return mediaPlayer.getVolume();
-        }
-        return 0;
-    }
-
     public long getCurrentTime() {
         if (mediaPlayer != null) {
             return Math.round(mediaPlayer.getCurrentTime().toMillis());
@@ -150,32 +143,6 @@ public class MusicPlayer {
 
             loadAndPlaySong(allSongsList.get(currentAllSongsIndex));
         }
-    }
-
-    public void getTotalTime(String filePath, Consumer<Long> callback) {
-        File songFilePath = new File(filePath);
-        if (!songFilePath.exists() || !songFilePath.isFile()) {
-            System.out.println("File does not exist");
-            return;
-        }
-
-        Media mediaSong = new Media(songFilePath.toURI().toString());
-        MediaPlayer tempMedia = new MediaPlayer(mediaSong);
-
-        tempMedia.setOnReady(() -> {
-            long totalMilliseconds =
-                    Math.round(tempMedia.getTotalDuration().toMillis());
-
-            callback.accept(totalMilliseconds);
-            tempMedia.dispose();
-        });
-
-        tempMedia.setOnError(() -> {
-            if (errorCallback != null) {
-                errorCallback.accept(tempMedia.getError());
-            }
-            tempMedia.dispose();
-        });
     }
 
     public void setAllSongsList(List<Song> songs) {

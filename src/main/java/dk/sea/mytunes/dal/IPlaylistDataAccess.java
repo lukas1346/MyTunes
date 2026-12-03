@@ -1,10 +1,8 @@
 package dk.sea.mytunes.dal;
 
-import com.microsoft.sqlserver.jdbc.SQLServerException;
 import dk.sea.mytunes.be.Playlist;
 import dk.sea.mytunes.be.Song;
 
-import java.io.IOException;
 import java.sql.SQLException;
 import java.util.List;
 

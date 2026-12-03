@@ -1,12 +1,9 @@
-
 package dk.sea.mytunes.bll;
 
 import dk.sea.mytunes.be.Playlist;
 import dk.sea.mytunes.be.Song;
 import dk.sea.mytunes.dal.IPlaylistDataAccess;
-import dk.sea.mytunes.dal.PlaylistDAO;
 
-import java.io.IOException;
 import java.sql.SQLException;
 import java.util.List;
 
@@ -14,7 +11,7 @@ public class PlaylistManager {
 
     private final IPlaylistDataAccess playlistDAO;
 
-    public PlaylistManager(IPlaylistDataAccess playlistDAO) throws IOException {
+    public PlaylistManager(IPlaylistDataAccess playlistDAO) {
         this.playlistDAO = playlistDAO;
     }
 

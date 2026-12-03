@@ -2,7 +2,7 @@ package dk.sea.mytunes.be;
 
 public class Song {
 
-    private int songId;
+    private final int songId;
     private String title;
     private String artist;
     private String category;

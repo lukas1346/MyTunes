@@ -1,6 +1,5 @@
 package dk.sea.mytunes.dal;
 
-
 import com.microsoft.sqlserver.jdbc.SQLServerDataSource;
 import com.microsoft.sqlserver.jdbc.SQLServerException;
 

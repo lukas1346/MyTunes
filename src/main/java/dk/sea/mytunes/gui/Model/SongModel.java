@@ -5,7 +5,6 @@ import dk.sea.mytunes.bll.SongManager;
 import dk.sea.mytunes.factory.ManagerFactory;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.collections.transformation.FilteredList;
 
 import java.io.IOException;
 import java.sql.SQLException;
