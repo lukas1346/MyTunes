@@ -32,15 +32,20 @@ public class SongModel {
     public Song createSong(Song song) throws SQLException, IOException {
         Song newSong = songManager.createSong(song);
         if (newSong != null) {
-            observableSongs.add(song);
+            observableSongs.add(newSong);
         }
         return newSong;
     }
 
     public void updateSong(Song song) throws SQLException, IOException {
         songManager.updateSong(song);
-        int index = observableSongs.indexOf(song);
-        observableSongs.set(index, song);
+
+        for (int i = 0; i < observableSongs.size(); i++) {
+            if (observableSongs.get(i).getId() == song.getId()) {
+                observableSongs.set(i, song);
+                break;
+            }
+        }
     }
 
     public void deleteSong(Song song) throws SQLException, IOException {

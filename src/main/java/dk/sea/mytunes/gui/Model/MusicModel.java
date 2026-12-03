@@ -1,5 +1,6 @@
 package dk.sea.mytunes.gui.Model;
 
+import dk.sea.mytunes.be.Playlist;
 import dk.sea.mytunes.be.Song;
 import dk.sea.mytunes.bll.MusicPlayer;
 
@@ -13,12 +14,29 @@ public class MusicModel {
         this.musicPlayer = new MusicPlayer();
     }
 
-    public void playSong(Song song) {
-        musicPlayer.playSong(song);
+    public void playSongFromList(List<Song> songs, int index) {
+        musicPlayer.playSongFromList(songs, index);
     }
 
-    public void playSongFromPlaylist(List<Song> playlist, int index) {
-        musicPlayer.playSongFromPlaylist(playlist, index);
+    public void playSongFromPlaylist(Playlist playlist, List<Song> songs, int index) {
+        musicPlayer.playSongFromPlaylist(playlist, songs, index);
+    }
+
+    public void removeSongFromQueue(Song song) {
+        musicPlayer.removeSongFromQueue(song);
+    }
+
+    public void removeSongFromPlaylistQueue(Playlist playlist, Song song) {
+        musicPlayer.removeSongFromPlaylistQueue(playlist, song);
+    }
+
+    public void removePlaylistQueue(Playlist playlist) {
+        musicPlayer.removePlaylistQueue(playlist);
+    }
+
+
+    public void updateCurrentSong(Song song) {
+        musicPlayer.updateCurrentSong(song);
     }
 
     public void playNextSong() {
@@ -47,10 +65,6 @@ public class MusicModel {
 
     public void setTime(long milliseconds) {
         musicPlayer.setTime(milliseconds);
-    }
-
-    public void setAllSongsList(List<Song> songs) {
-        musicPlayer.setAllSongsList(songs);
     }
 
     public Song getCurrentSong() {

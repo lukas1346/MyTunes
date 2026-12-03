@@ -1,11 +1,13 @@
 package dk.sea.mytunes.bll;
 
 import dk.sea.mytunes.be.Song;
+import dk.sea.mytunes.be.Playlist;
 import javafx.scene.media.Media;
 import javafx.scene.media.MediaPlayer;
 import javafx.util.Duration;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -14,26 +16,36 @@ public class MusicPlayer {
     private MediaPlayer mediaPlayer;
     private Consumer<Song> songChanged;
     private Consumer<Throwable> errorCallback;
-    private List<Song> playlistList;
-    private List<Song> allSongsList;
-    private int currentSongIndex;
-    private int currentAllSongsIndex;
+
+    private List<Song> playbackQueue = new ArrayList<>();
+    private Playlist activePlaylist;
     private Song currentSong;
 
-    public void playSong(Song song) {
-        playlistList = null;
-        if (allSongsList != null) {
-            currentAllSongsIndex = allSongsList.indexOf(song);
+    public void playSongFromList(List<Song> songs, int index) {
+        startQueue(songs, index, null);
+    }
+
+    public void playSongFromPlaylist(Playlist playlist, List<Song> songs, int index) {
+        startQueue(songs, index, playlist);
+    }
+
+    private void startQueue(List<Song> songs, int index, Playlist playlist) {
+        if (songs == null || songs.isEmpty() || index < 0 || index >= songs.size()) {
+            return;
         }
-        loadAndPlaySong(song);
+        playbackQueue = new ArrayList<>(songs);
+        activePlaylist = playlist;
+
+        loadAndPlaySong(playbackQueue.get(index));
     }
 
     private void loadAndPlaySong(Song song) {
         stopSong();
         currentSong = song;
-        File songFilePath = new File(song.getFilePath());
-        Media mediaSong = new Media(songFilePath.toURI().toString());
-        mediaPlayer = new MediaPlayer(mediaSong);
+
+        File file = new File(song.getFilePath());
+        Media media = new Media(file.toURI().toString());
+        mediaPlayer = new MediaPlayer(media);
 
         mediaPlayer.setOnError(() -> {
             if (errorCallback != null) {
@@ -42,7 +54,6 @@ public class MusicPlayer {
         });
 
         mediaPlayer.setOnEndOfMedia(this::playNextSong);
-
         mediaPlayer.play();
 
         if (songChanged != null) {
@@ -50,39 +61,146 @@ public class MusicPlayer {
         }
     }
 
-    public void setOnError(Consumer<Throwable> callback) {
-        this.errorCallback = callback;
+    public void playNextSong() {
+        if (playbackQueue.isEmpty() || currentSong == null) {
+            return;
+        }
+
+        int index = indexOfSong(playbackQueue, currentSong);
+
+        if (index == -1) {
+            index = 0;
+        } else {
+            index = (index + 1) % playbackQueue.size();
+        }
+
+        loadAndPlaySong(playbackQueue.get(index));
     }
 
-    public void playSongFromPlaylist(List<Song> playlist, int index) {
-        if (playlist != null && !playlist.isEmpty() && index <= playlist.size() - 1 && index > -1) {
-            playlistList = playlist;
-            this.currentSongIndex = index;
-            loadAndPlaySong(playlist.get(index));
+    public void playPrevious() {
+        if (playbackQueue.isEmpty() || currentSong == null) {
+            return;
+        }
+
+        int index = indexOfSong(playbackQueue, currentSong);
+
+        if (index == -1) {
+            index = 0;
+        } else {
+            index--;
+
+            if (index < 0) {
+                index = playbackQueue.size() - 1;
+            }
+        }
+
+        loadAndPlaySong(playbackQueue.get(index));
+    }
+
+    public void removeSongFromQueue(Song song) {
+        if (song == null) {
+            return;
+        }
+
+        int index = indexOfSong(playbackQueue, song);
+
+        if (index == -1) {
+            return;
+        }
+
+        boolean isCurrentSong = currentSong != null
+                && currentSong.getId() == song.getId();
+
+        playbackQueue.remove(index);
+
+        if (!isCurrentSong) {
+            return;
+        }
+
+        if (playbackQueue.isEmpty()) {
+            stopPlayback();
+            return;
+        }
+
+        int nextIndex = index % playbackQueue.size();
+        loadAndPlaySong(playbackQueue.get(nextIndex));
+    }
+
+    public void removeSongFromPlaylistQueue(Playlist playlist, Song song) {
+        if (activePlaylist == playlist) {
+            removeSongFromQueue(song);
         }
     }
 
-    public void playNextSong() {
-        if (playlistList != null && !playlistList.isEmpty()) {
-            currentSongIndex = playlistList.indexOf(currentSong);
+    public void removePlaylistQueue(Playlist playlist) {
+        if (activePlaylist == playlist) {
+            stopPlayback();
+        }
+    }
 
-            if (currentSongIndex == -1) return;
-            currentSongIndex = (currentSongIndex + 1) % playlistList.size();
+    public void stopPlayback() {
+        stopSong();
+        currentSong = null;
+        playbackQueue.clear();
+        activePlaylist = null;
+    }
 
-            loadAndPlaySong(playlistList.get(currentSongIndex));
+    private int indexOfSong(List<Song> songs, Song target) {
+        for (int i = 0; i < songs.size(); i++) {
+            if (songs.get(i).getId() == target.getId()) {
+                return i;
+            }
+        }
 
-        } else if (allSongsList != null && !allSongsList.isEmpty()) {
-            currentAllSongsIndex = allSongsList.indexOf(currentSong);
+        return -1;
+    }
 
-            if (currentAllSongsIndex == -1) return;
-            currentAllSongsIndex = (currentAllSongsIndex + 1) % allSongsList.size();
+    public void updateCurrentSong(Song updatedSong) {
+        if (currentSong == null || currentSong.getId() != updatedSong.getId()) {
+            return;
+        }
 
-            playSong(allSongsList.get(currentAllSongsIndex));
+        boolean wasPlaying = isPlaying();
+        double volume = mediaPlayer.getVolume();
+
+        for (int i = 0; i < playbackQueue.size(); i++) {
+            if (playbackQueue.get(i).getId() == updatedSong.getId()) {
+                playbackQueue.set(i, updatedSong);
+            }
+        }
+
+        currentSong = updatedSong;
+        stopSong();
+
+        File file = new File(updatedSong.getFilePath());
+        Media media = new Media(file.toURI().toString());
+        MediaPlayer newPlayer = new MediaPlayer(media);
+
+        mediaPlayer = newPlayer;
+
+        newPlayer.setOnError(() -> {
+            if (errorCallback != null) {
+                errorCallback.accept(newPlayer.getError());
+            }
+        });
+
+        newPlayer.setOnEndOfMedia(this::playNextSong);
+        newPlayer.setVolume(volume);
+
+        newPlayer.setOnReady(() -> {
+            if (wasPlaying) {
+                newPlayer.play();
+            }
+        });
+
+        if (songChanged != null) {
+            songChanged.accept(updatedSong);
         }
     }
 
     public boolean isPlaying() {
-        return mediaPlayer != null && mediaPlayer.getStatus() == MediaPlayer.Status.PLAYING;
+        return mediaPlayer != null
+                && mediaPlayer.getStatus() == MediaPlayer.Status.PLAYING;
     }
 
     public Song getCurrentSong() {
@@ -120,33 +238,12 @@ public class MusicPlayer {
         }
     }
 
-    public void playPrevious() {
-        if (playlistList != null && !playlistList.isEmpty()) {
-            currentSongIndex = playlistList.indexOf(currentSong);
-
-            if (currentSongIndex == -1) return;
-            currentSongIndex--;
-            if (currentSongIndex < 0) {
-                currentSongIndex = playlistList.size() - 1;
-            }
-
-            loadAndPlaySong(playlistList.get(currentSongIndex));
-        } else if (allSongsList != null && !allSongsList.isEmpty()) {
-
-            currentAllSongsIndex = allSongsList.indexOf(currentSong);
-            if (currentAllSongsIndex == -1) return;
-            currentAllSongsIndex--;
-
-            if (currentAllSongsIndex < 0) {
-                currentAllSongsIndex = allSongsList.size() - 1;
-            }
-
-            loadAndPlaySong(allSongsList.get(currentAllSongsIndex));
-        }
+    public void setOnSongChange(Consumer<Song> callback) {
+        songChanged = callback;
     }
 
-    public void setAllSongsList(List<Song> songs) {
-        this.allSongsList = songs;
+    public void setOnError(Consumer<Throwable> callback) {
+        errorCallback = callback;
     }
 
     private void stopSong() {
@@ -155,9 +252,5 @@ public class MusicPlayer {
             mediaPlayer.dispose();
             mediaPlayer = null;
         }
-    }
-
-    public void setOnSongChange(Consumer<Song> callback) {
-        this.songChanged = callback;
     }
 }
