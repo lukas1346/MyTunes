@@ -43,7 +43,7 @@ public class MusicPlayer {
         playbackQueue = new ArrayList<>(songs);
         activePlaylist = playlist;
 
-        loadAndPlaySong(playbackQueue.get(index));
+        loadAndPlaySong(playbackQueue.get(index), true);
     }
 
     private boolean isValidQueueRequest(List<Song> songs, int index) {
@@ -51,10 +51,6 @@ public class MusicPlayer {
                 && !songs.isEmpty()
                 && index >= 0
                 && index < songs.size();
-    }
-
-    private void loadAndPlaySong(Song song) {
-        loadAndPlaySong(song, true);
     }
 
     private void loadAndPlaySong(Song song, boolean shouldPlay) {
@@ -155,7 +151,7 @@ public class MusicPlayer {
         }
         int nextIndex = removedIndex % playbackQueue.size();
 
-        loadAndPlaySong(playbackQueue.get(nextIndex));
+        loadAndPlaySong(playbackQueue.get(nextIndex), true);
     }
 
     /**
