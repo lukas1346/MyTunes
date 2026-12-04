@@ -75,6 +75,13 @@ public class PlaylistViewController implements Initializable {
         stage.close();
     }
 
+    /**
+     * Sets the context for creating or editing a playlist and initializes the UI fields.
+     *
+     * @param isAddMode        {@code true} to create a new playlist, {@code false} to edit an existing one
+     * @param playlistModel    the model used to persist playlist changes
+     * @param selectedPlaylist the playlist to edit, or {@code null} when creating a new playlist
+     */
     public void setContext(boolean isAddMode, PlaylistModel playlistModel, Playlist selectedPlaylist) {
         this.isAddMode = isAddMode;
         this.playlistModel = playlistModel;

@@ -64,11 +64,11 @@ public class PlaylistDAO implements IPlaylistDataAccess {
     }
 
     @Override
-    public void deletePlaylist(Playlist playlist) throws SQLException {
+    public void deletePlaylist(int playlistId) throws SQLException {
         String sql = "DELETE FROM dbo.Playlists WHERE PlaylistId = ?";
         try (Connection connection = dbConnector.getConnection();
              PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
-            preparedStatement.setInt(1, playlist.getId());
+            preparedStatement.setInt(1, playlistId);
             preparedStatement.executeUpdate();
         }
     }

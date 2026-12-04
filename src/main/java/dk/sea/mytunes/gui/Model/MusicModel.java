@@ -34,7 +34,6 @@ public class MusicModel {
         musicPlayer.removePlaylistQueue(playlist);
     }
 
-
     public void updateCurrentSong(Song song) {
         musicPlayer.updateCurrentSong(song);
     }

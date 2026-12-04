@@ -13,7 +13,14 @@ import java.util.function.Consumer;
 
 public class FileSaver {
     private static final String DATA_DIR = "data";
-
+    private FileSaver(){}
+    /**
+     * Copies the given file into the application's {@code data} directory, replacing any existing file with the same name.
+     *
+     * @param selectedFile the source file to copy
+     * @return the relative path to the copied file (e.g., {@code "data/song.mp3"})
+     * @throws IOException if the directory cannot be created or the file copy fails
+     */
     public static String copyFileToDataDir(File selectedFile) throws IOException {
         Path targetDir = Paths.get(DATA_DIR);
         Files.createDirectories(targetDir);
@@ -25,6 +32,15 @@ public class FileSaver {
         return DATA_DIR+"/"+selectedFile.getName();
     }
 
+    /**
+     * Asynchronously determines the duration of an audio file in milliseconds.
+     * <p>
+     * Because JavaFX {@link MediaPlayer} loads metadata asynchronously, the result is passed
+     * to {@code onDurationReady} once the media finishes loading.
+     *
+     * @param file            the audio file to inspect
+     * @param onDurationReady callback invoked with the track duration in milliseconds once ready
+     */
     public static void getDurationInMilliseconds(File file, Consumer<Long> onDurationReady) {
         Media media = new Media(file.toURI().toString());
         MediaPlayer tempPlayer = new MediaPlayer(media);

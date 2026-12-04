@@ -117,6 +117,13 @@ public class SongViewController {
         stage.close();
     }
 
+    /**
+     * Configures the dialog for either creating or editing a song and initializes the UI fields.
+     *
+     * @param isAddMode {@code true} to create a new song, {@code false} to edit an existing one
+     * @param selectedSong the playlist to edit, or {@code null} when creating a new playlist
+     * @param songModel the model used to persist playlist changes.
+     */
     public void setContext(boolean isAddMode, Song selectedSong, SongModel songModel) {
         this.isAddMode = isAddMode;
         this.selectedSong = selectedSong;

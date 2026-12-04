@@ -34,10 +34,6 @@ public class SongManager {
     }
 
     public void deleteSong(Song song) throws SQLException {
-        songDAO.deleteSong(song);
-    }
-
-    public Song getSongById(Song song) throws SQLException {
-        return songDAO.getSongById(song);
+        songDAO.deleteSong(song.getId());
     }
 }

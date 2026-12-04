@@ -20,7 +20,13 @@ public class MusicPlayer {
     private List<Song> playbackQueue = new ArrayList<>();
     private Playlist activePlaylist;
     private Song currentSong;
+    private double currentVolume = 0.5;
 
+    /**
+     * Replaces the active playback queue with a copy of the given song list and starts playing at {@code index}
+     * @param songs the list of songs to queue
+     * @param index the 0-based position of the song to play
+     */
     public void playSongFromList(List<Song> songs, int index) {
         startQueue(songs, index, null);
     }
@@ -46,6 +52,7 @@ public class MusicPlayer {
         File file = new File(song.getFilePath());
         Media media = new Media(file.toURI().toString());
         mediaPlayer = new MediaPlayer(media);
+        setVolume(currentVolume);
 
         mediaPlayer.setOnError(() -> {
             if (errorCallback != null) {
@@ -61,10 +68,11 @@ public class MusicPlayer {
         }
     }
 
+    /**
+     * Plays the next song in the queue, and wraps around to the first song if currently at the last song.
+     */
     public void playNextSong() {
-        if (playbackQueue.isEmpty() || currentSong == null) {
-            return;
-        }
+        if (playbackQueue.isEmpty() || currentSong == null) return;
 
         int index = indexOfSong(playbackQueue, currentSong);
 
@@ -77,10 +85,11 @@ public class MusicPlayer {
         loadAndPlaySong(playbackQueue.get(index));
     }
 
+    /**
+     * Plays the previous song in the queue, and wrap around to the last song if currently at the first song.
+     */
     public void playPrevious() {
-        if (playbackQueue.isEmpty() || currentSong == null) {
-            return;
-        }
+        if (playbackQueue.isEmpty() || currentSong == null) return;
 
         int index = indexOfSong(playbackQueue, currentSong);
 
@@ -97,25 +106,27 @@ public class MusicPlayer {
         loadAndPlaySong(playbackQueue.get(index));
     }
 
+    /**
+     * Removes a song from the active playback queue.
+     * <p>
+     *     If the removed song is currently playing, playback immediately skips to the next song
+     *     or stops if the queue becomes empty
+     * </p>
+     * @param song the song to remove
+     */
     public void removeSongFromQueue(Song song) {
-        if (song == null) {
-            return;
-        }
+        if (song == null) return;
 
         int index = indexOfSong(playbackQueue, song);
 
-        if (index == -1) {
-            return;
-        }
+        if (index == -1) return;
 
         boolean isCurrentSong = currentSong != null
                 && currentSong.getId() == song.getId();
 
         playbackQueue.remove(index);
 
-        if (!isCurrentSong) {
-            return;
-        }
+        if (!isCurrentSong) return;
 
         if (playbackQueue.isEmpty()) {
             stopPlayback();
@@ -126,18 +137,30 @@ public class MusicPlayer {
         loadAndPlaySong(playbackQueue.get(nextIndex));
     }
 
+    /**
+     * Removes a song from the queue only if the specified playlist is currently active.
+     * @param playlist the playlist from which the song was removed
+     * @param song the song to remove
+     */
     public void removeSongFromPlaylistQueue(Playlist playlist, Song song) {
         if (activePlaylist == playlist) {
             removeSongFromQueue(song);
         }
     }
 
+    /**
+     * Stops playback and clears the queue if the deleted playlist is currently active.
+     * @param playlist the deleted playlist
+     */
     public void removePlaylistQueue(Playlist playlist) {
         if (activePlaylist == playlist) {
             stopPlayback();
         }
     }
 
+    /**
+     * Stops playback, disposes the media player, and clears the current song and queue.
+     */
     public void stopPlayback() {
         stopSong();
         currentSong = null;
@@ -155,6 +178,10 @@ public class MusicPlayer {
         return -1;
     }
 
+    /**
+     * Replaces the metadata and reloads the media source for the currently playing song.
+     * @param updatedSong the edited song with updated details or file path
+     */
     public void updateCurrentSong(Song updatedSong) {
         if (currentSong == null || currentSong.getId() != updatedSong.getId()) {
             return;
@@ -221,7 +248,8 @@ public class MusicPlayer {
 
     public void setVolume(double volume) {
         if (mediaPlayer != null) {
-            mediaPlayer.setVolume(volume);
+            currentVolume = volume;
+            mediaPlayer.setVolume(currentVolume);
         }
     }
 

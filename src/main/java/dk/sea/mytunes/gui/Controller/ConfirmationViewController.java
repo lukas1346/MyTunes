@@ -31,7 +31,7 @@ public class ConfirmationViewController {
         stage.close();
     }
 
-    public void setContext(String itemtoDelete){
-        lblItemToDelete.setText(itemtoDelete);
+    public void setContext(String itemToDelete){
+        lblItemToDelete.setText(itemToDelete);
     }
 }
