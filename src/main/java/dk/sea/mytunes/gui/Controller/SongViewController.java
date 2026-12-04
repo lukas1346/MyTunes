@@ -66,7 +66,7 @@ public class SongViewController {
 
     private void loadAudioDuration(File file) {
         txtTime.setText("Loading...");
-        FileSaver.getDurationInMilliseconds(file, milliseconds -> {
+        songModel.getDurationInMilliseconds(file, milliseconds -> {
             songDurationInMilliseconds = milliseconds;
             txtTime.setText(formatMilliseconds(milliseconds));
         });
@@ -103,7 +103,7 @@ public class SongViewController {
 
     private String getFilePath() throws IOException {
         if (pendingAudioFile != null) {
-            return FileSaver.copyFileToDataDir(pendingAudioFile);
+            return songModel.getFilePath(pendingAudioFile);
         }
 
         if (!isAddMode) {
@@ -176,8 +176,7 @@ public class SongViewController {
     private String formatMilliseconds(long milliseconds) {
         long minutes = milliseconds / 60000;
         long seconds = (milliseconds % 60000) / 1000;
-        long millis = milliseconds % 1000;
 
-        return String.format("%d:%02d.%03d", minutes, seconds, millis);
+        return String.format("%d:%02d", minutes, seconds);
     }
 }

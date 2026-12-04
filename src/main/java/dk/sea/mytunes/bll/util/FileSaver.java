@@ -13,7 +13,6 @@ import java.util.function.Consumer;
 
 public class FileSaver {
     private static final String DATA_DIR = "data";
-    private FileSaver(){}
     /**
      * Copies the given file into the application's {@code data} directory, replacing any existing file with the same name.
      *
@@ -21,7 +20,7 @@ public class FileSaver {
      * @return the relative path to the copied file (e.g., {@code "data/song.mp3"})
      * @throws IOException if the directory cannot be created or the file copy fails
      */
-    public static String copyFileToDataDir(File selectedFile) throws IOException {
+    public String copyFileToDataDir(File selectedFile) throws IOException {
         Path targetDir = Paths.get(DATA_DIR);
         Files.createDirectories(targetDir);
 
@@ -41,7 +40,7 @@ public class FileSaver {
      * @param file            the audio file to inspect
      * @param onDurationReady callback invoked with the track duration in milliseconds once ready
      */
-    public static void getDurationInMilliseconds(File file, Consumer<Long> onDurationReady) {
+    public void getDurationInMilliseconds(File file, Consumer<Long> onDurationReady) {
         Media media = new Media(file.toURI().toString());
         MediaPlayer tempPlayer = new MediaPlayer(media);
 
@@ -55,5 +54,6 @@ public class FileSaver {
             System.out.println("Error loading audio: " + tempPlayer.getError());
             tempPlayer.dispose();
         });
+
     }
 }
