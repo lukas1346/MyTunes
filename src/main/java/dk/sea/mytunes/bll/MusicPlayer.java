@@ -20,9 +20,11 @@ public class MusicPlayer {
     private List<Song> playbackQueue = new ArrayList<>();
     private Playlist activePlaylist;
     private Song currentSong;
+    private double currentVolume = 0.5;
 
     /**
      * Replaces the active playback queue with a copy of the given song list and starts playing at {@code index}
+     *
      * @param songs the list of songs to queue
      * @param index the 0-based position of the song to play
      */
@@ -74,6 +76,7 @@ public class MusicPlayer {
         File file = new File(song.getFilePath());
         Media media = new Media(file.toURI().toString());
         mediaPlayer = new MediaPlayer(media);
+        mediaPlayer.setVolume(currentVolume);
         setMediaPlayerCallbacks();
     }
 
@@ -116,6 +119,7 @@ public class MusicPlayer {
 
     /**
      * Removes a song from the active playback queue.
+     *
      * <p>
      *     If the removed song is currently playing, playback immediately skips to the next song
      *     or stops if the queue becomes empty
@@ -156,6 +160,7 @@ public class MusicPlayer {
 
     /**
      * Removes a song from the queue only if the specified playlist is currently active.
+     *
      * @param playlist the playlist from which the song was removed
      * @param song the song to remove
      */
@@ -167,6 +172,7 @@ public class MusicPlayer {
 
     /**
      * Stops playback and clears the queue if the deleted playlist is currently active.
+     *
      * @param playlist the deleted playlist
      */
     public void removePlaylistQueue(Playlist playlist) {
@@ -197,6 +203,7 @@ public class MusicPlayer {
 
     /**
      * Replaces the metadata and reloads the media source for the currently playing song.
+     *
      * @param updatedSong the edited song with updated details or file path
      */
     public void updateCurrentSong(Song updatedSong) {
@@ -205,7 +212,6 @@ public class MusicPlayer {
         }
 
         boolean wasPlaying = isPlaying();
-        double volume = mediaPlayer.getVolume();
 
         updateSongInQueue(updatedSong);
         currentSong = updatedSong;
@@ -213,7 +219,7 @@ public class MusicPlayer {
         stopSong();
         initializeMediaPlayer(updatedSong);
 
-        mediaPlayer.setVolume(volume);
+        mediaPlayer.setVolume(currentVolume);
 
         mediaPlayer.setOnReady(() -> {
             if (wasPlaying) {
@@ -256,6 +262,7 @@ public class MusicPlayer {
     }
 
     public void setVolume(double volume) {
+        currentVolume = volume;
         if (mediaPlayer != null) {
             mediaPlayer.setVolume(volume);
         }
