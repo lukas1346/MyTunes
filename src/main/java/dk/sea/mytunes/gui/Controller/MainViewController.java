@@ -31,6 +31,7 @@ import java.net.URL;
 import java.sql.SQLException;
 import java.util.Objects;
 import java.util.ResourceBundle;
+import java.util.function.Consumer;
 
 public class MainViewController implements Initializable {
     @FXML
@@ -90,9 +91,9 @@ public class MainViewController implements Initializable {
 
     public MainViewController() {
         try {
-        songModel = new SongModel();
-        playlistModel = new PlaylistModel();
-        musicModel = new MusicModel();
+            songModel = new SongModel();
+            playlistModel = new PlaylistModel();
+            musicModel = new MusicModel();
         } catch (SQLException | IOException e) {
             ErrorDisplay.displayError(e);
             throw new RuntimeException(e);
@@ -242,7 +243,8 @@ public class MainViewController implements Initializable {
     @FXML
     private void onNewPlaylistClick(ActionEvent actionEvent) {
         try {
-            openPlaylistWindow(true);
+            openModal("/dk/sea/mytunes/PlaylistView.fxml", false,
+                    (PlaylistViewController controller) -> controller.setContext(true, playlistModel, null));
         } catch (IOException e) {
             ErrorDisplay.displayError(e);
         }
@@ -250,8 +252,9 @@ public class MainViewController implements Initializable {
 
     @FXML
     private void onEditPlaylistClick(ActionEvent actionEvent) {
-        try{
-            openPlaylistWindow(false);
+        try {
+            openModal("/dk/sea/mytunes/PlaylistView.fxml", false,
+                    (PlaylistViewController controller) -> controller.setContext(false, playlistModel, selectedPlaylist));
         } catch (IOException e) {
             ErrorDisplay.displayError(e);
         }
@@ -273,30 +276,12 @@ public class MainViewController implements Initializable {
 
     @FXML
     private void onMoveDownSongClick(ActionEvent actionEvent) {
-        if (selectedPlaylist == null || selectedSong == null) {
-            return;
-        }
-        Song songToMove = selectedSong;
-        try {
-            playlistModel.moveSongPosition(selectedPlaylist, songToMove, false);
-            highlightSelectedSong(songToMove);
-        } catch (SQLException | IOException e) {
-            ErrorDisplay.displayError(e);
-        }
+        moveSong(false);
     }
 
     @FXML
     private void onMoveUpSongClick(ActionEvent actionEvent) {
-        if (selectedPlaylist == null || selectedSong == null) {
-            return;
-        }
-        Song songToMove = selectedSong;
-        try {
-            playlistModel.moveSongPosition(selectedPlaylist, selectedSong, true);
-            highlightSelectedSong(songToMove);
-        } catch (SQLException | IOException e) {
-            ErrorDisplay.displayError(e);
-        }
+        moveSong(true);
     }
 
     private void highlightSelectedSong(Song songToMove) {
@@ -354,8 +339,9 @@ public class MainViewController implements Initializable {
     @FXML
     private void onNewSongClick(ActionEvent actionEvent) {
         try {
-        openSongWindow(true);
-        applyFilter();
+            openModal("/dk/sea/mytunes/SongView.fxml", true,
+                    (SongViewController controller) -> controller.setContext(true, null, songModel));
+            applyFilter();
         } catch (SQLException | IOException e) {
             ErrorDisplay.displayError(e);
         }
@@ -367,7 +353,8 @@ public class MainViewController implements Initializable {
             String oldFilePath = selectedSong.getFilePath();
             Song songBeingEdited = selectedSong;
 
-            openSongWindow(false);
+            openModal("/dk/sea/mytunes/SongView.fxml", true,
+                    (SongViewController controller) -> controller.setContext(false, selectedSong, songModel));
 
             refreshAllPlaylists();
             applyFilter();
@@ -390,34 +377,6 @@ public class MainViewController implements Initializable {
         if (!oldFilePath.equals(song.getFilePath())) {
             musicModel.updateCurrentSong(song);
         }
-    }
-
-    private void openPlaylistWindow(Boolean isAddMode) throws IOException {
-        FXMLLoader loader = new FXMLLoader(Main.class.getResource("/dk/sea/mytunes/PlaylistView.fxml"));
-        Parent root = loader.load();
-        PlaylistViewController controller = loader.getController();
-        controller.setContext(isAddMode, playlistModel, selectedPlaylist);
-        Stage stage = new Stage();
-        stage.initModality(Modality.APPLICATION_MODAL);
-        stage.resizableProperty().setValue(false);
-        stage.setTitle("MyTunes");
-        stage.setScene(new Scene(root));
-        stage.centerOnScreen();
-        stage.show();
-    }
-
-    private void openSongWindow(Boolean isAddMode) throws IOException {
-        FXMLLoader loader = new FXMLLoader(Main.class.getResource("/dk/sea/mytunes/SongView.fxml"));
-        Parent root = loader.load();
-        SongViewController controller = loader.getController();
-        controller.setContext(isAddMode, selectedSong, songModel);
-        Stage stage = new Stage();
-        stage.initModality(Modality.APPLICATION_MODAL);
-        stage.resizableProperty().setValue(false);
-        stage.setTitle("MyTunes");
-        stage.setScene(new Scene(root));
-        stage.centerOnScreen();
-        stage.showAndWait();
     }
 
     private void setPlayPauseImage(String imagePath) {
@@ -456,7 +415,7 @@ public class MainViewController implements Initializable {
                 if (showConfirmation(selectedSong.getTitle())) {
                     musicModel.removeSongFromQueue(selectedSong);
                     songModel.deleteSong(selectedSong);
-                    for(Playlist playlist : playlistModel.getObservablePlaylists()) {
+                    for (Playlist playlist : playlistModel.getObservablePlaylists()) {
                         playlistModel.getSongsInPlaylist(playlist);
                     }
                     tblPlaylists.refresh();
@@ -536,16 +495,16 @@ public class MainViewController implements Initializable {
     @FXML
     private void OnFilterClick(ActionEvent actionEvent) {
         try {
-        if (!filtering) {
-            songModel.searchSong(txtFilter.getText());
-            btnFilter.setText("Clear");
-            filtering = true;
-        } else {
-            songModel.searchSong("");
-            btnFilter.setText("Filter");
-            txtFilter.clear();
-            filtering = false;
-        }
+            if (!filtering) {
+                songModel.searchSong(txtFilter.getText());
+                btnFilter.setText("Clear");
+                filtering = true;
+            } else {
+                songModel.searchSong("");
+                btnFilter.setText("Filter");
+                txtFilter.clear();
+                filtering = false;
+            }
         } catch (SQLException | IOException e) {
             ErrorDisplay.displayError(e);
         }
@@ -612,5 +571,37 @@ public class MainViewController implements Initializable {
         stage.centerOnScreen();
         stage.showAndWait();
         return controller.getIsConfirm();
+    }
+
+    private void moveSong(boolean moveUp) {
+        if (selectedPlaylist == null || selectedSong == null) {
+            return;
+        }
+        Song songToMove = selectedSong;
+        try {
+            playlistModel.moveSongPosition(selectedPlaylist, selectedSong, moveUp);
+            highlightSelectedSong(songToMove);
+        } catch (IOException | SQLException e) {
+            ErrorDisplay.displayError(e);
+        }
+    }
+
+    private <T> void openModal(String fxmlPath, boolean showAndWait, Consumer<T> controller) throws IOException {
+        FXMLLoader fxmlLoader = new FXMLLoader(this.getClass().getResource(fxmlPath));
+        Parent root = fxmlLoader.load();
+        controller.accept(fxmlLoader.getController());
+
+        Stage stage = new Stage();
+        stage.initModality(Modality.APPLICATION_MODAL);
+        stage.resizableProperty().setValue(false);
+        stage.setTitle("MyTunes");
+        stage.setScene(new Scene(root));
+        stage.centerOnScreen();
+
+        if (showAndWait) {
+            stage.showAndWait();
+        } else {
+            stage.show();
+        }
     }
 }
