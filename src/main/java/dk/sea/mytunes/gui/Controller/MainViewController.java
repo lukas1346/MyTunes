@@ -31,10 +31,8 @@ import java.net.URL;
 import java.sql.SQLException;
 import java.util.Objects;
 import java.util.ResourceBundle;
-import java.util.function.Consumer;
 
 public class MainViewController implements Initializable {
-
     @FXML
     private ImageView imgPlayPause;
     @FXML
@@ -53,7 +51,6 @@ public class MainViewController implements Initializable {
     private TextField txtFilter;
     @FXML
     private Button btnFilter;
-
     @FXML
     private ListView<Song> lstSongsInPlaylists;
     @FXML
@@ -71,7 +68,7 @@ public class MainViewController implements Initializable {
     @FXML
     private TableColumn<Song, String> colSongName;
     @FXML
-    private TableColumn<Song, String> colSongs;
+    private TableColumn<Song, String> colArtist;
     @FXML
     private TableColumn<Song, String> colCategory;
     @FXML
@@ -83,19 +80,19 @@ public class MainViewController implements Initializable {
     private Playlist selectedPlaylist;
     private Song selectedSongInPlaylist;
 
-    private SongModel songModel;
-    private PlaylistModel playlistModel;
-    private MusicModel musicModel;
+    private final SongModel songModel;
+    private final PlaylistModel playlistModel;
+    private final MusicModel musicModel;
 
-    private Timeline timeline;
     private boolean isUpdatingSlider = false;
     private boolean filtering = false;
+    private boolean playingFromPlaylist = false;
 
     public MainViewController() {
         try {
-            songModel = new SongModel();
-            playlistModel = new PlaylistModel();
-            musicModel = new MusicModel();
+        songModel = new SongModel();
+        playlistModel = new PlaylistModel();
+        musicModel = new MusicModel();
         } catch (SQLException | IOException e) {
             ErrorDisplay.displayError(e);
             throw new RuntimeException(e);
@@ -114,7 +111,6 @@ public class MainViewController implements Initializable {
         updateSongAmount();
     }
 
-    // UI setup
     private void setupTableColumns() {
         colPlaylistName.setCellValueFactory(new PropertyValueFactory<>("name"));
 
@@ -126,7 +122,7 @@ public class MainViewController implements Initializable {
 
         colSongName.setCellValueFactory(new PropertyValueFactory<>("title"));
 
-        colSongs.setCellValueFactory(new PropertyValueFactory<>("artist"));
+        colArtist.setCellValueFactory(new PropertyValueFactory<>("artist"));
 
         colCategory.setCellValueFactory(new PropertyValueFactory<>("category"));
 
@@ -139,7 +135,7 @@ public class MainViewController implements Initializable {
             lblCurrentSongTitle.setText(song.getTitle());
             lblCurrentArtist.setText(song.getArtist());
 
-            if (lstSongsInPlaylists.getItems().contains(song)) {
+            if (playingFromPlaylist) {
                 lstSongsInPlaylists.getSelectionModel().select(song);
                 lstSongsInPlaylists.scrollTo(song);
             } else {
@@ -219,70 +215,34 @@ public class MainViewController implements Initializable {
         );
     }
 
-    // Header events
-    @FXML
-    private void onPreviousSongClick(ActionEvent actionEvent) {
-        musicModel.playPrevious();
+    private void startSliderTime() {
+        Timeline timeline = new Timeline(
+                new KeyFrame(Duration.millis(100), event -> {
+                    if (musicModel.isPlaying()) {
+                        long totalTime = musicModel.getCurrentSong().getDuration();
+                        long currentTime = musicModel.getCurrentTime();
+                        isUpdatingSlider = true;
+                        sliderTime.setValue(
+                                ((double) currentTime / totalTime) * 1000
+                        );
+                        isUpdatingSlider = false;
+                        lblCurrentSongTime.setText(formatDuration(currentTime));
+                        lblTotalSongLength.setText(formatDuration(totalTime));
+                    }
+                })
+        );
+        timeline.setCycleCount(Timeline.INDEFINITE);
+        timeline.play();
     }
 
-    @FXML
-    private void onPlayPauseClick(ActionEvent actionEvent) {
-        try {
-            if (selectedSong != null && !selectedSong.equals(musicModel.getCurrentSong())) {
-                if (selectedSongInPlaylist != null) {
-                    playSelectedPlaylistSong(selectedSongInPlaylist);
-                } else {
-                    playSelectedSong(selectedSong);
-                }
-                imgPlayPause.setImage(new Image(Objects.requireNonNull(getClass().getResourceAsStream("/images/pause.png"))));
-
-            } else if (musicModel.isPlaying()) {
-                imgPlayPause.setImage(new Image(
-                        Objects.requireNonNull(
-                                getClass().getResourceAsStream("/images/play.png")
-                        )
-                ));
-
-                musicModel.pause();
-            } else if (musicModel.getCurrentSong() != null) {
-                musicModel.resume();
-
-                imgPlayPause.setImage(new Image(Objects.requireNonNull(getClass().getResourceAsStream("/images/pause.png"))));
-            }
-        } catch (Exception e) {
-            ErrorDisplay.displayError(e);
-        }
+    private void updateSongAmount() {
+        lblSongAmount.setText(tblSongs.getItems().size() + " Songs");
     }
 
-    @FXML
-    private void onNextSongClick(ActionEvent actionEvent) {
-        musicModel.playNextSong();
-    }
-
-    @FXML
-    private void OnFilterClick(ActionEvent actionEvent) {
-        try {
-            if (!filtering) {
-                songModel.searchSong(txtFilter.getText());
-                btnFilter.setText("Clear");
-                filtering = true;
-            } else {
-                songModel.searchSong("");
-                btnFilter.setText("Filter");
-                txtFilter.clear();
-                filtering = false;
-            }
-        } catch (SQLException | IOException e) {
-            ErrorDisplay.displayError(e);
-        }
-    }
-
-    // Playlist CUD
     @FXML
     private void onNewPlaylistClick(ActionEvent actionEvent) {
         try {
-            openModal("/dk/sea/mytunes/PlaylistView.fxml", false,
-                    (PlaylistViewController controller) -> controller.setContext(true, playlistModel, null));
+            openPlaylistWindow(true);
         } catch (IOException e) {
             ErrorDisplay.displayError(e);
         }
@@ -290,10 +250,8 @@ public class MainViewController implements Initializable {
 
     @FXML
     private void onEditPlaylistClick(ActionEvent actionEvent) {
-        if (selectedPlaylist == null) return;
-        try {
-            openModal("/dk/sea/mytunes/PlaylistView.fxml", false,
-                    (PlaylistViewController controller) -> controller.setContext(false, playlistModel, selectedPlaylist));
+        try{
+            openPlaylistWindow(false);
         } catch (IOException e) {
             ErrorDisplay.displayError(e);
         }
@@ -313,28 +271,38 @@ public class MainViewController implements Initializable {
         }
     }
 
-    // PlaylistSong CD and movement
     @FXML
-    public void onAddSongToPlaylistClick(ActionEvent actionEvent) {
+    private void onMoveDownSongClick(ActionEvent actionEvent) {
         if (selectedPlaylist == null || selectedSong == null) {
             return;
         }
+        Song songToMove = selectedSong;
         try {
-            playlistModel.addSongToPlaylist(selectedPlaylist, selectedSong);
-            tblPlaylists.refresh();
+            playlistModel.moveSongPosition(selectedPlaylist, songToMove, false);
+            highlightSelectedSong(songToMove);
         } catch (SQLException | IOException e) {
             ErrorDisplay.displayError(e);
         }
     }
 
     @FXML
-    private void onMoveDownSongClick(ActionEvent actionEvent) {
-        moveSelectedSong(false);
+    private void onMoveUpSongClick(ActionEvent actionEvent) {
+        if (selectedPlaylist == null || selectedSong == null) {
+            return;
+        }
+        Song songToMove = selectedSong;
+        try {
+            playlistModel.moveSongPosition(selectedPlaylist, selectedSong, true);
+            highlightSelectedSong(songToMove);
+        } catch (SQLException | IOException e) {
+            ErrorDisplay.displayError(e);
+        }
     }
 
-    @FXML
-    private void onMoveUpSongClick(ActionEvent actionEvent) {
-        moveSelectedSong(true);
+    private void highlightSelectedSong(Song songToMove) {
+        int newIndex = lstSongsInPlaylists.getItems().indexOf(songToMove);
+        lstSongsInPlaylists.getSelectionModel().clearSelection();
+        lstSongsInPlaylists.getSelectionModel().select(newIndex);
     }
 
     @FXML
@@ -344,47 +312,50 @@ public class MainViewController implements Initializable {
         }
         try {
             int deletedIndex = lstSongsInPlaylists.getSelectionModel().getSelectedIndex();
-            Song songToRemove = selectedSongInPlaylist;
-
-            musicModel.removeSongFromPlaylistQueue(selectedPlaylist, songToRemove);
-            playlistModel.removeSongFromPlaylist(selectedPlaylist, songToRemove);
+            musicModel.removeSongFromPlaylistQueue(selectedPlaylist, selectedSongInPlaylist);
+            playlistModel.removeSongFromPlaylist(selectedPlaylist, selectedSongInPlaylist);
 
             if (lstSongsInPlaylists.getItems().isEmpty()) {
-                lblCurrentSongTitle.setText("");
-                lblCurrentArtist.setText("");
-
-                lblCurrentSongTime.setText("00:00");
-                lblTotalSongLength.setText("00:00");
-                sliderTime.setValue(0);
-
-                imgPlayPause.setImage(new Image(
-                        Objects.requireNonNull(getClass().getResourceAsStream("/images/play.png"))));
-
-                lstSongsInPlaylists.getSelectionModel().clearSelection();
-                selectedSongInPlaylist = null;
-                selectedSong = null;
-
+                resetMusicPlayer();
             } else {
-                int nextIndex = Math.min(deletedIndex, lstSongsInPlaylists.getItems().size() - 1);
-                lstSongsInPlaylists.getSelectionModel().select(nextIndex);
-                lstSongsInPlaylists.scrollTo(nextIndex);
+                selectNextSong(deletedIndex);
             }
 
             tblPlaylists.refresh();
-
         } catch (SQLException | IOException e) {
             ErrorDisplay.displayError(e);
         }
     }
 
-    // Song CUD events
+    private void resetMusicPlayer() {
+        lblCurrentSongTitle.setText("");
+        lblCurrentArtist.setText("");
+        lblCurrentSongTime.setText("00:00");
+        lblTotalSongLength.setText("00:00");
+
+        sliderTime.setValue(0);
+
+        setPlayPauseImage("/images/play.png");
+
+        lstSongsInPlaylists.getSelectionModel().clearSelection();
+        selectedSongInPlaylist = null;
+        selectedSong = null;
+    }
+
+    private void selectNextSong(int deletedIndex) {
+        int nextIndex = Math.min(
+                deletedIndex,
+                lstSongsInPlaylists.getItems().size() - 1
+        );
+        lstSongsInPlaylists.getSelectionModel().select(nextIndex);
+        lstSongsInPlaylists.scrollTo(nextIndex);
+    }
+
     @FXML
     private void onNewSongClick(ActionEvent actionEvent) {
         try {
-            openModal("/dk/sea/mytunes/SongView.fxml", true,
-                    (SongViewController controller) -> controller.setContext(true, null, songModel));
-
-            applyFilter();
+        openSongWindow(true);
+        applyFilter();
         } catch (SQLException | IOException e) {
             ErrorDisplay.displayError(e);
         }
@@ -393,41 +364,89 @@ public class MainViewController implements Initializable {
     @FXML
     private void onEditSongClick(ActionEvent actionEvent) {
         try {
-            if (selectedSong == null) return;
             String oldFilePath = selectedSong.getFilePath();
             Song songBeingEdited = selectedSong;
 
-            openModal("/dk/sea/mytunes/SongView.fxml", true,
-                    (SongViewController controller) -> controller.setContext(false, selectedSong, songModel));
+            openSongWindow(false);
 
             refreshAllPlaylists();
             applyFilter();
 
-            Song currentSong = musicModel.getCurrentSong();
-
-            if (currentSong != null &&
-                    currentSong.getId() == songBeingEdited.getId()) {
-
-                lblCurrentSongTitle.setText(songBeingEdited.getTitle());
-                lblCurrentArtist.setText(songBeingEdited.getArtist());
-
-                if (!oldFilePath.equals(songBeingEdited.getFilePath())) {
-                    musicModel.updateCurrentSong(songBeingEdited);
-
-                    if (musicModel.isPlaying()) {
-                        imgPlayPause.setImage(new Image(
-                                Objects.requireNonNull(getClass().getResourceAsStream("/images/pause.png"))
-                        ));
-                    } else {
-                        imgPlayPause.setImage(new Image(
-                                Objects.requireNonNull(getClass().getResourceAsStream("/images/play.png"))
-                        ));
-                    }
-                }
-            }
+            updateEditedCurrentSong(songBeingEdited, oldFilePath);
         } catch (SQLException | IOException e) {
             ErrorDisplay.displayError(e);
         }
+    }
+
+    private void updateEditedCurrentSong(Song song, String oldFilePath) {
+        Song currentSong = musicModel.getCurrentSong();
+
+        if (currentSong == null || currentSong.getId() != song.getId()) {
+            return;
+        }
+        lblCurrentSongTitle.setText(song.getTitle());
+        lblCurrentArtist.setText(song.getArtist());
+
+        if (!oldFilePath.equals(song.getFilePath())) {
+            musicModel.updateCurrentSong(song);
+        }
+    }
+
+    private void openPlaylistWindow(Boolean isAddMode) throws IOException {
+        FXMLLoader loader = new FXMLLoader(Main.class.getResource("/dk/sea/mytunes/PlaylistView.fxml"));
+        Parent root = loader.load();
+        PlaylistViewController controller = loader.getController();
+        controller.setContext(isAddMode, playlistModel, selectedPlaylist);
+        Stage stage = new Stage();
+        stage.initModality(Modality.APPLICATION_MODAL);
+        stage.resizableProperty().setValue(false);
+        stage.setTitle("MyTunes");
+        stage.setScene(new Scene(root));
+        stage.centerOnScreen();
+        stage.show();
+    }
+
+    private void openSongWindow(Boolean isAddMode) throws IOException {
+        FXMLLoader loader = new FXMLLoader(Main.class.getResource("/dk/sea/mytunes/SongView.fxml"));
+        Parent root = loader.load();
+        SongViewController controller = loader.getController();
+        controller.setContext(isAddMode, selectedSong, songModel);
+        Stage stage = new Stage();
+        stage.initModality(Modality.APPLICATION_MODAL);
+        stage.resizableProperty().setValue(false);
+        stage.setTitle("MyTunes");
+        stage.setScene(new Scene(root));
+        stage.centerOnScreen();
+        stage.showAndWait();
+    }
+
+    private void setPlayPauseImage(String imagePath) {
+        imgPlayPause.setImage(new Image(
+                Objects.requireNonNull(getClass().getResourceAsStream(imagePath))));
+    }
+
+    private void refreshAllPlaylists() throws SQLException, IOException {
+        Playlist previouslySelected = selectedPlaylist;
+
+        refreshPlaylistData();
+        tblPlaylists.refresh();
+
+        if (previouslySelected != null) {
+            loadPlaylistSongs(previouslySelected);
+        } else {
+            clearPlaylistView();
+        }
+    }
+
+    private void refreshPlaylistData() throws SQLException, IOException {
+        for (Playlist playlist : playlistModel.getObservablePlaylists()) {
+            playlistModel.getSongsInPlaylist(playlist);
+        }
+    }
+
+    private void clearPlaylistView() {
+        lstSongsInPlaylists.getItems().clear();
+        lblCurrentPlaylistTitle.setText("");
     }
 
     @FXML
@@ -437,7 +456,7 @@ public class MainViewController implements Initializable {
                 if (showConfirmation(selectedSong.getTitle())) {
                     musicModel.removeSongFromQueue(selectedSong);
                     songModel.deleteSong(selectedSong);
-                    for (Playlist playlist : playlistModel.getObservablePlaylists()) {
+                    for(Playlist playlist : playlistModel.getObservablePlaylists()) {
                         playlistModel.getSongsInPlaylist(playlist);
                     }
                     tblPlaylists.refresh();
@@ -450,37 +469,85 @@ public class MainViewController implements Initializable {
         }
     }
 
-    // Private helper methods
-    private void updateSongAmount() {
-        lblSongAmount.setText(tblSongs.getItems().size() + " Songs");
-    }
-
-    private void refreshAllPlaylists() throws SQLException, IOException {
-        Playlist previouslySelected = tblPlaylists.getSelectionModel().getSelectedItem();
-
-        for (Playlist playlist : playlistModel.getObservablePlaylists()) {
-            playlistModel.getSongsInPlaylist(playlist);
-        }
-
-        tblPlaylists.refresh();
-
-        if (previouslySelected != null) {
-            loadPlaylistSongs(previouslySelected);
-        } else {
-            lstSongsInPlaylists.getItems().clear();
-            lblCurrentPlaylistTitle.setText("");
-        }
-    }
-
-    private void highlightSelectedSong(Song songToMove) {
-        int newIndex = lstSongsInPlaylists.getItems().indexOf(songToMove);
-        lstSongsInPlaylists.getSelectionModel().clearSelection();
-        lstSongsInPlaylists.getSelectionModel().select(newIndex);
-    }
-
     private void applyFilter() throws SQLException, IOException {
         if (filtering) {
             songModel.searchSong(txtFilter.getText());
+        }
+    }
+
+    @FXML
+    private void onPreviousSongClick(ActionEvent actionEvent) {
+        musicModel.playPrevious();
+    }
+
+    @FXML
+    private void onPlayPauseClick(ActionEvent actionEvent) {
+        try {
+            if (selectedSong != null && !selectedSong.equals(musicModel.getCurrentSong())) {
+                playSelectedSong();
+            } else if (musicModel.isPlaying()) {
+                pauseSong();
+            } else if (musicModel.getCurrentSong() != null) {
+                resumeSong();
+            }
+        } catch (Exception e) {
+            ErrorDisplay.displayError(e);
+        }
+    }
+
+    private void playSelectedSong() {
+        if (selectedSongInPlaylist != null) {
+            playSelectedPlaylistSong(selectedSongInPlaylist);
+        } else {
+            playSelectedSong(selectedSong);
+        }
+
+        setPlayPauseImage("/images/pause.png");
+    }
+
+    private void playSelectedSong(Song song) {
+        if (song == null) {
+            return;
+        }
+
+        int index = tblSongs.getItems().indexOf(song);
+
+        if (index != -1) {
+            playingFromPlaylist = false;
+            musicModel.playSongFromList(tblSongs.getItems(), index);
+        }
+    }
+
+    private void pauseSong() {
+        musicModel.pause();
+        setPlayPauseImage("/images/play.png");
+    }
+
+    private void resumeSong() {
+        musicModel.resume();
+        setPlayPauseImage("/images/pause.png");
+    }
+
+    @FXML
+    private void onNextSongClick(ActionEvent actionEvent) {
+        musicModel.playNextSong();
+    }
+
+    @FXML
+    private void OnFilterClick(ActionEvent actionEvent) {
+        try {
+        if (!filtering) {
+            songModel.searchSong(txtFilter.getText());
+            btnFilter.setText("Clear");
+            filtering = true;
+        } else {
+            songModel.searchSong("");
+            btnFilter.setText("Filter");
+            txtFilter.clear();
+            filtering = false;
+        }
+        } catch (SQLException | IOException e) {
+            ErrorDisplay.displayError(e);
         }
     }
 
@@ -498,11 +565,14 @@ public class MainViewController implements Initializable {
     }
 
     private void playSelectedPlaylistSong(Song song) {
-        if (song == null || selectedPlaylist == null) return;
+        if (song == null || selectedPlaylist == null) {
+            return;
+        }
 
         int index = lstSongsInPlaylists.getItems().indexOf(song);
 
         if (index != -1) {
+            playingFromPlaylist = true;
             musicModel.playSongFromPlaylist(
                     selectedPlaylist,
                     lstSongsInPlaylists.getItems(),
@@ -511,40 +581,22 @@ public class MainViewController implements Initializable {
         }
     }
 
-    private void startSliderTime() {
-        timeline = new Timeline(
-                new KeyFrame(Duration.millis(100), event -> {
-                    if (musicModel.isPlaying()) {
-                        long totalTime = musicModel.getCurrentSong().getDuration();
-                        long currentTime = musicModel.getCurrentTime();
-                        isUpdatingSlider = true;
-                        sliderTime.setValue(
-                                ((double) currentTime / totalTime) * 1000
-                        );
-                        isUpdatingSlider = false;
-                        lblCurrentSongTime.setText(formatDuration(currentTime));
-                        lblTotalSongLength.setText(formatDuration(totalTime));
-                    }
-                })
-        );
-        timeline.setCycleCount(Timeline.INDEFINITE);
-        timeline.play();
-    }
-
-    private String formatDuration(long milliseconds) {
+    public String formatDuration(long milliseconds) {
         long minutes = milliseconds / 60000;
         long seconds = (milliseconds % 60000) / 1000;
 
         return String.format("%02d:%02d", minutes, seconds);
     }
 
-    private void playSelectedSong(Song song) {
-        if (song == null) return;
-
-        int index = tblSongs.getItems().indexOf(song);
-
-        if (index != -1) {
-            musicModel.playSongFromList(tblSongs.getItems(), index);
+    public void onAddSongToPlaylistClick(ActionEvent actionEvent) {
+        if (selectedPlaylist == null || selectedSong == null) {
+            return;
+        }
+        try {
+            playlistModel.addSongToPlaylist(selectedPlaylist, selectedSong);
+            tblPlaylists.refresh();
+        } catch (SQLException | IOException e) {
+            ErrorDisplay.displayError(e);
         }
     }
 
@@ -560,36 +612,5 @@ public class MainViewController implements Initializable {
         stage.centerOnScreen();
         stage.showAndWait();
         return controller.getIsConfirm();
-    }
-
-    private void moveSelectedSong(boolean moveUp) {
-        if (selectedPlaylist == null || selectedSongInPlaylist == null) return;
-
-        Song songToMove = selectedSongInPlaylist;
-
-        try {
-            playlistModel.moveSongPosition(selectedPlaylist, selectedSongInPlaylist, moveUp);
-            highlightSelectedSong(songToMove);
-        } catch (IOException | SQLException e) {
-            ErrorDisplay.displayError(e);
-        }
-    }
-
-    private <T> void openModal(String fxmlPath, boolean wait, Consumer<T> controller) throws IOException {
-        FXMLLoader loader = new FXMLLoader(this.getClass().getResource(fxmlPath));
-        Parent root = loader.load();
-        controller.accept(loader.getController());
-
-        Stage stage = new Stage();
-        stage.initModality(Modality.APPLICATION_MODAL);
-        stage.setResizable(false);
-        stage.setTitle("MyTunes");
-        stage.setScene(new Scene(root));
-        stage.centerOnScreen();
-        if (wait) {
-            stage.showAndWait();
-        } else {
-            stage.show();
-        }
     }
 }

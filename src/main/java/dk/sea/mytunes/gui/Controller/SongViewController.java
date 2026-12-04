@@ -32,83 +32,115 @@ public class SongViewController {
     private File pendingAudioFile;
 
     public void onChooseClick(ActionEvent actionEvent) {
+        File selectedFile = chooseAudioFile(actionEvent);
+
+        if (selectedFile == null) {
+            return;
+        }
+
+        pendingAudioFile = selectedFile;
+        txtFilePath.setText("data/" + selectedFile.getName());
+
+        loadAudioDuration(selectedFile);
+    }
+
+    private File chooseAudioFile(ActionEvent actionEvent) {
         FileChooser fileChooser = new FileChooser();
         fileChooser.setTitle("Select Audio File");
-        fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Audio Files", "*.wav", "*.mp3"));
+
+        fileChooser.getExtensionFilters().add(
+                new FileChooser.ExtensionFilter(
+                        "Audio Files", "*.wav", "*.mp3"
+                )
+        );
         File dataDir = new File("data");
+
         if (dataDir.exists()) {
             fileChooser.setInitialDirectory(dataDir);
         }
+        Window window = ((Node) actionEvent.getSource())
+                .getScene().getWindow();
 
-        Window window = ((Node) actionEvent.getSource()).getScene().getWindow();
-        File selectedFile = fileChooser.showOpenDialog(window);
-        if (selectedFile != null) {
-            pendingAudioFile = selectedFile;
-            String relativePath = "data/" + selectedFile.getName();
-            txtFilePath.setText(relativePath);
-            txtTime.setText("Loading...");
-            FileSaver.getDurationInMilliseconds(selectedFile, milliseconds -> {
-                songDurationInMilliseconds = milliseconds;
-                txtTime.setText(formatMilliseconds(milliseconds));
-            });
-        }
+        return fileChooser.showOpenDialog(window);
+    }
+
+    private void loadAudioDuration(File file) {
+        txtTime.setText("Loading...");
+        FileSaver.getDurationInMilliseconds(file, milliseconds -> {
+            songDurationInMilliseconds = milliseconds;
+            txtTime.setText(formatMilliseconds(milliseconds));
+        });
     }
 
     public void onCancelClick(ActionEvent actionEvent) {
-        Node node = (Node) actionEvent.getSource();
-        Stage stage = (Stage) node.getScene().getWindow();
-        stage.close();
+        closeWindow(actionEvent);
     }
 
     public void onSaveClick(ActionEvent actionEvent) {
         if (!validateFields()) {
-            ErrorDisplay.displayError(new IllegalArgumentException("Please fill in all song fields."));
+            ErrorDisplay.displayError(
+                    new IllegalArgumentException("Please fill in all song fields.")
+            );
             return;
         }
+
         try {
-            String title = txtTitle.getText().trim();
-            String artist = txtArtist.getText().trim();
-            String category = txtCategory.getText().trim();
-            String filePath = "";
+            String filePath = getFilePath();
 
-            if (pendingAudioFile != null) {
-                filePath = FileSaver.copyFileToDataDir(pendingAudioFile);
-            } else if (!isAddMode) {
-                filePath = selectedSong.getFilePath();
+            if (isAddMode && !createSong(filePath)) {
+                return;
+            }
+            if (!isAddMode) {
+                updateSong(filePath);
             }
 
-            if (isAddMode) {
-                Song song = new Song(
-                        title,
-                        artist,
-                        category,
-                        songDurationInMilliseconds,
-                        filePath
-                );
-                if (songModel.createSong(song) != null) {
-                    closeWindow(actionEvent);
-                }
-            } else {
-                selectedSong.setTitle(title);
-                selectedSong.setArtist(artist);
-                selectedSong.setCategory(category);
-                selectedSong.setDuration(songDurationInMilliseconds);
-                selectedSong.setFilePath(filePath);
+            closeWindow(actionEvent);
 
-                songModel.updateSong(selectedSong);
-                closeWindow(actionEvent);
-            }
         } catch (SQLException | IOException e) {
             ErrorDisplay.displayError(e);
         }
     }
 
+    private String getFilePath() throws IOException {
+        if (pendingAudioFile != null) {
+            return FileSaver.copyFileToDataDir(pendingAudioFile);
+        }
+
+        if (!isAddMode) {
+            return selectedSong.getFilePath();
+        }
+
+        return "";
+    }
+
+    private boolean createSong(String filePath) throws SQLException, IOException {
+        Song song = new Song(
+                txtTitle.getText().trim(),
+                txtArtist.getText().trim(),
+                txtCategory.getText().trim(),
+                songDurationInMilliseconds,
+                filePath
+        );
+
+        return songModel.createSong(song) != null;
+    }
+
+    private void updateSong(String filePath) throws SQLException, IOException {
+        selectedSong.setTitle(txtTitle.getText().trim());
+        selectedSong.setArtist(txtArtist.getText().trim());
+        selectedSong.setCategory(txtCategory.getText().trim());
+        selectedSong.setDuration(songDurationInMilliseconds);
+        selectedSong.setFilePath(filePath);
+
+        songModel.updateSong(selectedSong);
+    }
+
     private boolean validateFields() {
-        return !txtTitle.getText().isEmpty() &&
-                !txtArtist.getText().isEmpty() &&
-                !txtCategory.getText().isEmpty() &&
-                !txtTime.getText().isEmpty() &&
-                !txtFilePath.getText().isEmpty();
+        return !txtTitle.getText().isBlank() &&
+                !txtArtist.getText().isBlank() &&
+                !txtCategory.getText().isBlank() &&
+                !txtTime.getText().isBlank() &&
+                !txtFilePath.getText().isBlank();
     }
 
     private void closeWindow(ActionEvent actionEvent) {
